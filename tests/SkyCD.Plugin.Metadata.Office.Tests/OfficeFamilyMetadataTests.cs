@@ -305,7 +305,7 @@ public class OfficeFamilyMetadataTests
         var current = new DirectoryInfo(AppContext.BaseDirectory);
         while (current is not null)
         {
-            var candidate = Path.Combine(current.FullName, "Plugins", "SkyCD.Plugin.Metadata.Office");
+            var candidate = Path.Combine(current.FullName, "src", "SkyCD.Plugin.Metadata.Office");
             if (Directory.Exists(candidate))
             {
                 return [.. Directory.EnumerateFiles(candidate, "*.cs", SearchOption.AllDirectories)
