@@ -29,7 +29,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ inputs.version && format('v{0}', inputs.version) || github.ref }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -61,18 +60,22 @@ jobs:
           PUBLISH_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git merge-base --is-ancestor HEAD origin/main
-          if ($LASTEXITCODE) { throw 'Release tags must point to a commit on main.' }
-
           $version = (dotnet msbuild $env:PLUGIN_PROJECT -getProperty:PackageVersion).Trim()
           if ($LASTEXITCODE) { throw 'Unable to read the package version.' }
           $tag = if ($env:PUBLISH_VERSION) { "v$env:PUBLISH_VERSION" } else { $env:GITHUB_REF_NAME }
+          git merge-base --is-ancestor "refs/tags/$tag" origin/main
+          if ($LASTEXITCODE) { throw 'Release tags must point to a commit on main.' }
+          if ($env:PUBLISH_VERSION) {
+            git diff --quiet "refs/tags/$tag" HEAD -- src Directory.Build.props Directory.Build.targets NuGet.Config global.json
+            if ($LASTEXITCODE) { throw 'The selected ref must build the same plugin source as the release tag.' }
+          }
           if ($tag -ne "v$version") { throw "Tag $tag does not match project version $version." }
 
           $file = "$env:PLUGIN_ID.$version.nupkg"
           New-Item -ItemType Directory publish | Out-Null
           gh release download $tag --pattern $file --dir publish 2>$null
           if ($LASTEXITCODE -ne 0) {
+            if ($env:PUBLISH_VERSION) { throw 'The published release asset is required for mirroring.' }
             Copy-Item -LiteralPath "artifacts/$file" -Destination "publish/$file"
             exit 0
           }
