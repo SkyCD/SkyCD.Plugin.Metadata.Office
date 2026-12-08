@@ -156,10 +156,23 @@
         "resolved": "3.6.2",
         "contentHash": "g1vThR3DWAIlFBf7NujMtYdWtYVx5bsKPKDU0I1SVCvmDGLEhr1ezPxXlYnBJSOlMagY1WmTuMJPMfGv9NxyCw=="
       },
+      "SkyCD.Text.Encodings": {
+        "type": "Transitive",
+        "resolved": "1.0.0",
+        "contentHash": "TtWyKrU4egKeW3oU8JXgNhYLQCEuBBlHsHuaeAYkFrK/tn7anqPHjx8jMNCRvanqj1JGeWQVq6neScjIibs5Jw==",
+        "dependencies": {
+          "UTF.Unknown": "2.8.0"
+        }
+      },
       "System.IO.Packaging": {
         "type": "Transitive",
         "resolved": "10.0.8",
         "contentHash": "6Dzmgfpi7BdqgQ3g/6jZuJzgGspIFSEfSchY4ejTVkZTMOKRZRJiYp5/q0gIZ8H1+Eq8/sxJNnyWtzAHp6iTcQ=="
+      },
+      "UTF.Unknown": {
+        "type": "Transitive",
+        "resolved": "2.8.0",
+        "contentHash": "bpDbg9Hjuenm/vMhxavOb/cLivRBQxhU4Dc6iRPPoEUM80qlAnRQ7c2niLQJPxLV/XBEGGhda5cNLkcQuHxULA=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -211,7 +224,8 @@
           "OfficeIMO.Project": "[3.6.2, )",
           "OfficeIMO.Visio": "[3.6.2, )",
           "OfficeIMO.Word": "[3.6.2, )",
-          "SkyCD.SDK": "[3.0.0-alpha.2, 3.0.0-alpha.2]"
+          "SkyCD.SDK": "[3.0.0-alpha.2, 3.0.0-alpha.2]",
+          "SkyCD.Text.Encodings": "[1.0.0, )"
         }
       }
     }
