@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Threading;
@@ -37,29 +38,27 @@ internal static class OfficeSourceReader
     public const string EncryptedPackageStream = "EncryptedPackage";
 
     public static async Task<OfficeMetadata> ReadAllAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
         OfficePluginOptions options,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var data = await ReadSourceAsync(item, source, options, cancellationToken).ConfigureAwait(false);
+        var data = await ReadSourceAsync(input, properties, options.MaxSourceBytes, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
 
-        return ReadAll(item, data, options, cancellationToken);
+        return ReadAll(input.FileExtension, data, options, cancellationToken);
     }
 
     public static OfficeMetadata ReadAll(
-        MediaItem item,
+        string? fileExtension,
         byte[] data,
         OfficePluginOptions options,
         CancellationToken cancellationToken)
     {
-        var extension = OfficeFamilyResolver.Normalize(item.Extension);
+        var extension = OfficeFamilyResolver.Normalize(fileExtension);
         var hint = OfficeFamilyResolver.FromExtension(extension);
 
         // These three are decided by the matched extension before the container is inspected, because their
@@ -157,39 +156,55 @@ internal static class OfficeSourceReader
 
     /// <summary>Reads the whole source into memory, charging the host budget exactly once.</summary>
     public static async Task<byte[]> ReadSourceAsync(
-        MediaItem item,
-        IMediaSource source,
-        OfficePluginOptions options,
+        MetadataGatheringInput input,
+        IDictionary<string, object> properties,
+        long maxSourceBytes,
         CancellationToken cancellationToken)
     {
-        var length = source.Length > 0 ? source.Length : item.Length;
-        if (length <= 0)
-        {
-            throw new OfficeDecodeException("the source is empty");
-        }
+        cancellationToken.ThrowIfCancellationRequested();
 
-        if (length > options.MaxSourceBytes || length > int.MaxValue)
-        {
-            throw new OfficeSourceTooLargeException(length, options.MaxSourceBytes);
-        }
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length :
+            properties.TryGetValue("Length", out var value) && value is long knownLength ? knownLength : (long?)null;
+        var limit = Math.Min(maxSourceBytes, int.MaxValue);
+        if (length > limit)
+            throw new OfficeSourceTooLargeException(length.Value, maxSourceBytes);
 
-        var buffer = new byte[length];
-        var offset = 0L;
-        while (offset < length)
+        byte[] bytes;
+        if (length is >= 0)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var count = (int)Math.Min(ChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.Length != count)
+            bytes = new byte[length.Value];
+            try
             {
-                throw new OfficeDecodeException($"the source returned {chunk.Length} of {count} requested bytes");
+                await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+            }
+            catch (EndOfStreamException exception)
+            {
+                throw new OfficeDecodeException("the source ended before its reported length", exception);
+            }
+        }
+        else
+        {
+            using var buffer = new MemoryStream();
+            var chunk = new byte[(int)Math.Min(ChunkBytes, limit + 1)];
+            while (true)
+            {
+                var count = (int)Math.Min(chunk.Length, limit - buffer.Length + 1);
+                var read = await source.ReadAsync(chunk.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                if (read == 0)
+                    break;
+                if (read > limit - buffer.Length)
+                    throw new OfficeSourceTooLargeException(buffer.Length + read, maxSourceBytes);
+
+                buffer.Write(chunk, 0, read);
             }
 
-            chunk.Span.CopyTo(buffer.AsSpan((int)offset, count));
-            offset += count;
+            bytes = buffer.ToArray();
         }
 
-        return buffer;
+        if (bytes.Length == 0)
+            throw new OfficeDecodeException("the source is empty");
+
+        return bytes;
     }
 }

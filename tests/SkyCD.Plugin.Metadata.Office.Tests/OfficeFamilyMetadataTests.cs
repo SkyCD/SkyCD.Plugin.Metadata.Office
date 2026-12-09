@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -58,7 +59,7 @@ public class OfficeFamilyMetadataTests
 
         var result = await ExtractAsync(document, ".dot");
 
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsTemplate).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsTemplate]));
     }
 
     [Fact]
@@ -72,7 +73,7 @@ public class OfficeFamilyMetadataTests
         Assert.Equal("A. Drafter", Text(result, OfficeSchema.Author));
         Assert.Equal(2L, Integer(result, OfficeSchema.PageCount));
         Assert.Equal("drawing", Text(result, OfficeSchema.FormatProfile));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.IsTemplate);
+        Assert.DoesNotContain(OfficeSchema.IsTemplate, result.Keys);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class OfficeFamilyMetadataTests
 
         Assert.Equal("visio", Text(result, OfficeSchema.DocumentType));
         Assert.Equal("Fixture stencil", Text(result, OfficeSchema.Title));
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsTemplate).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsTemplate]));
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public class OfficeFamilyMetadataTests
         Assert.Equal("onenote", Text(result, OfficeSchema.DocumentType));
         Assert.Equal(1L, Integer(result, OfficeSchema.SectionCount));
         Assert.Equal("Section one", Text(result, OfficeSchema.PageTitles));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
     }
 
     [Fact]
@@ -141,7 +142,7 @@ public class OfficeFamilyMetadataTests
         Assert.Equal("Fixture database", Text(result, OfficeSchema.Title));
         Assert.Equal(2L, Integer(result, OfficeSchema.TableCount));
         Assert.NotNull(Text(result, OfficeSchema.FormatProfile));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.QueryCount);
+        Assert.DoesNotContain(OfficeSchema.QueryCount, result.Keys);
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public class OfficeFamilyMetadataTests
         var result = await ExtractAsync(OfficeFixtures.Mpt(), ".mpt");
 
         Assert.Equal("project", Text(result, OfficeSchema.DocumentType));
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsTemplate).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsTemplate]));
     }
 
     [Fact]
@@ -198,9 +199,9 @@ public class OfficeFamilyMetadataTests
     {
         var result = await ExtractAsync(OfficeFixtures.ProtectedDocx(), ".docx");
 
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsEncrypted).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsEncrypted]));
         Assert.False(string.IsNullOrWhiteSpace(Text(result, OfficeSchema.ProtectionReason)));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
     }
 
     [Fact]
@@ -208,7 +209,7 @@ public class OfficeFamilyMetadataTests
     {
         var result = await ExtractAsync(OfficeFixtures.ProtectedXlsx(), ".xlsx");
 
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsEncrypted).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsEncrypted]));
         Assert.False(string.IsNullOrWhiteSpace(Text(result, OfficeSchema.ProtectionReason)));
     }
 
@@ -217,7 +218,7 @@ public class OfficeFamilyMetadataTests
     {
         var result = await ExtractAsync(OfficeFixtures.ProtectedPptx(), ".pptx");
 
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsEncrypted).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsEncrypted]));
         Assert.False(string.IsNullOrWhiteSpace(Text(result, OfficeSchema.ProtectionReason)));
     }
 
@@ -275,13 +276,8 @@ public class OfficeFamilyMetadataTests
         {
             var result = await ExtractAsync(document, extension);
 
-            Assert.NotEmpty(result.Values);
-            foreach (var value in result.Values)
-            {
-                var field = OfficeSchema.Metadata.Fields
-                    .Single(candidate => candidate.Key.Equals(value.Key, StringComparison.Ordinal));
-                Assert.Equal(field.Type, value.Type);
-            }
+            Assert.NotEmpty(result);
+            Assert.All(result.Keys, key => Assert.Contains(OfficeSchema.Metadata.Fields, field => field.Key == key));
         }
     }
 
@@ -321,19 +317,15 @@ public class OfficeFamilyMetadataTests
         throw new InvalidOperationException("Could not locate the Microsoft Office plugin project directory.");
     }
 
-    private static Task<MediaExtractionResult> ExtractAsync(byte[] document, string extension) =>
-        new OfficeMetadataPlugin().ExtractAsync(
-            new MediaItem(extension, null, document.Length),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+    private static Task<Dictionary<string, object>> ExtractAsync(byte[] document, string extension) =>
+        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), extension, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-    private static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    private static string? Text(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as string;
 
-    private static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    private static long? Integer(Dictionary<string, object> result, string key) =>
+        result.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    private static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    private static DateTimeOffset? Timestamp(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as DateTimeOffset?;
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
 using System.Linq;
@@ -23,7 +24,7 @@ public class OfficePreviewPluginTests
         Assert.Equal(metadata.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.office.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -31,7 +32,7 @@ public class OfficePreviewPluginTests
     {
         var preview = await PreviewAsync(OfficeFixtures.DocxWithThumbnail());
 
-        var artifact = Assert.Single(preview.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
         Assert.Equal("image/jpeg", artifact.ContentType);
         Assert.Equal(0xFF, artifact.Data.Span[0]);
         Assert.Equal(0xD8, artifact.Data.Span[1]);
@@ -42,7 +43,7 @@ public class OfficePreviewPluginTests
     {
         var preview = await PreviewAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -53,7 +54,7 @@ public class OfficePreviewPluginTests
 
         var preview = await PreviewAsync(package, new OfficePluginOptions(maxPreviewBytes: thumbnail.Length - 1));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class OfficePreviewPluginTests
     {
         var preview = await PreviewAsync(OfficeFixtures.DocxWithThumbnail(), new OfficePluginOptions(maxThumbnailDimension: 32));
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -74,7 +75,7 @@ public class OfficePreviewPluginTests
 
         var preview = await PreviewAsync(package);
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class OfficePreviewPluginTests
     {
         var preview = await PreviewAsync(OfficeFixtures.EncryptedPackage());
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -92,9 +93,9 @@ public class OfficePreviewPluginTests
         var document = OfficeFixtures.LegacyWord(
             [.. OfficeFixtures.FullSummary(), OfficeFixtures.ClipboardThumbnail(8, dib)]);
 
-        var preview = await PreviewAsync(document, item: LegacyItem(document));
+        var preview = await PreviewAsync(document, extension: ".doc");
 
-        var artifact = Assert.Single(preview.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
         Assert.Equal("image/bmp", artifact.ContentType);
         Assert.Equal((byte)'B', artifact.Data.Span[0]);
         Assert.Equal((byte)'M', artifact.Data.Span[1]);
@@ -108,9 +109,9 @@ public class OfficePreviewPluginTests
         var document = OfficeFixtures.LegacyWord(
             [.. OfficeFixtures.FullSummary(), OfficeFixtures.ClipboardThumbnail(3, [0x01, 0x02, 0x03, 0x04])]);
 
-        var preview = await PreviewAsync(document, item: LegacyItem(document));
+        var preview = await PreviewAsync(document, extension: ".doc");
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -118,9 +119,9 @@ public class OfficePreviewPluginTests
     {
         var document = OfficeFixtures.LegacyWord(OfficeFixtures.FullSummary());
 
-        var preview = await PreviewAsync(document, item: LegacyItem(document));
+        var preview = await PreviewAsync(document, extension: ".doc");
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -131,9 +132,9 @@ public class OfficePreviewPluginTests
             [.. OfficeFixtures.FullSummary(), OfficeFixtures.ClipboardThumbnail(8, dib)]);
 
         var preview = await PreviewAsync(document, new OfficePluginOptions(maxThumbnailDimension: 32),
-            LegacyItem(document));
+            ".doc");
 
-        Assert.Empty(preview.Artifacts);
+        Assert.Null(preview);
     }
 
     [Fact]
@@ -156,11 +157,10 @@ public class OfficePreviewPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var document = OfficeFixtures.DocxWithThumbnail();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new OfficePreviewPlugin(new OfficePluginOptions(maxSourceBytes: document.Length - 1));
 
-        await Assert.ThrowsAsync<OfficeSourceTooLargeException>(() => plugin.GeneratePreviewAsync(
-            Item(document), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<OfficeSourceTooLargeException>(() => GetPreviewAsync(plugin, ".docx", source, null, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -170,12 +170,11 @@ public class OfficePreviewPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var document = OfficeFixtures.DocxWithThumbnail();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new OfficePreviewPlugin().GeneratePreviewAsync(
-            Item(document), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GetPreviewAsync(new OfficePreviewPlugin(), ".docx", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -184,11 +183,10 @@ public class OfficePreviewPluginTests
     public async Task ReadingChargesTheSourceOnceAndPublishesBoundedProgress()
     {
         var document = OfficeFixtures.DocxWithThumbnail();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var reports = new CollectingProgress();
 
-        await new OfficePreviewPlugin().GeneratePreviewAsync(
-            Item(document), source, reports, CancellationToken.None);
+        await GetPreviewAsync(new OfficePreviewPlugin(), ".docx", source, reports, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -197,18 +195,16 @@ public class OfficePreviewPluginTests
         Assert.All(reports.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    private static Task<MediaPreviewResult> PreviewAsync(byte[] document, OfficePluginOptions? options = null,
-        MediaItem? item = null) =>
-        new OfficePreviewPlugin(options ?? OfficePluginOptions.Default).GeneratePreviewAsync(
-            item ?? Item(document),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] document, OfficePluginOptions? options = null,
+        string extension = ".docx") =>
+        GetPreviewAsync(new OfficePreviewPlugin(options ?? OfficePluginOptions.Default), extension, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-    private static MediaItem Item(byte[] document) =>
-        new(".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", document.Length);
-
-    private static MediaItem LegacyItem(byte[] document) => new(".doc", "application/msword", document.Length);
+    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(OfficePreviewPlugin gatherer, string extension,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        var properties = await OfficeMetadataPluginTests.GatherAsync(gatherer, extension, source, progress, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
     {
