@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -120,7 +121,7 @@ public class OfficeMetadataPluginTests
         Assert.Equal(1234L, Integer(result, OfficeSchema.WordCount));
         Assert.Equal(6789L, Integer(result, OfficeSchema.CharacterCount));
         Assert.Null(Integer(result, OfficeSchema.SlideCount));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.IsEncrypted);
+        Assert.DoesNotContain(OfficeSchema.IsEncrypted, result.Keys);
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public class OfficeMetadataPluginTests
         Assert.Equal("Microsoft Excel", Text(result, OfficeSchema.ApplicationName));
         Assert.Equal(17L, Integer(result, OfficeSchema.WordCount));
         Assert.Equal(42L, Integer(result, OfficeSchema.CharacterCount));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.PageCount);
+        Assert.DoesNotContain(OfficeSchema.PageCount, result.Keys);
     }
 
     [Fact]
@@ -171,8 +172,8 @@ public class OfficeMetadataPluginTests
         Assert.Equal("ooxml", Text(result, OfficeSchema.Container));
         Assert.Equal("word", Text(result, OfficeSchema.DocumentType));
         Assert.Equal("docx", Text(result, OfficeSchema.FormatProfile));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Author);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
+        Assert.DoesNotContain(OfficeSchema.Author, result.Keys);
     }
 
     [Fact]
@@ -194,10 +195,10 @@ public class OfficeMetadataPluginTests
         var result = await ExtractAsync(OfficeFixtures.EncryptedPackage());
 
         Assert.Equal("ooxml", Text(result, OfficeSchema.Container));
-        Assert.True(result.Values.Single(value => value.Key == OfficeSchema.IsEncrypted).Boolean);
+        Assert.True(Assert.IsType<bool>(result[OfficeSchema.IsEncrypted]));
         Assert.Contains("encrypted", Text(result, OfficeSchema.ProtectionReason), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.DocumentType);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
+        Assert.DoesNotContain(OfficeSchema.DocumentType, result.Keys);
     }
 
     [Fact]
@@ -253,8 +254,8 @@ public class OfficeMetadataPluginTests
     {
         var result = await ExtractAsync(OfficeFixtures.LegacyWorkbook());
 
-        Assert.Equal(2, result.Values.Count);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
+        Assert.Equal(2, result.Count);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
     }
 
     [Fact]
@@ -264,8 +265,8 @@ public class OfficeMetadataPluginTests
 
         var result = await ExtractAsync(OfficeFixtures.Docx(core, null));
 
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Title);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.Author);
+        Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
+        Assert.DoesNotContain(OfficeSchema.Author, result.Keys);
     }
 
     [Fact]
@@ -275,9 +276,9 @@ public class OfficeMetadataPluginTests
 
         var result = await ExtractAsync(OfficeFixtures.Docx(null, app));
 
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.PageCount);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.WordCount);
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.CharacterCount);
+        Assert.DoesNotContain(OfficeSchema.PageCount, result.Keys);
+        Assert.DoesNotContain(OfficeSchema.WordCount, result.Keys);
+        Assert.DoesNotContain(OfficeSchema.CharacterCount, result.Keys);
     }
 
     [Fact]
@@ -332,7 +333,7 @@ public class OfficeMetadataPluginTests
         var result = await ExtractAsync(OfficeFixtures.Docx(null, app));
 
         Assert.Equal("Microsoft Office Word", Text(result, OfficeSchema.ApplicationName));
-        Assert.DoesNotContain(result.Values, value => value.Key == OfficeSchema.PageCount);
+        Assert.DoesNotContain(OfficeSchema.PageCount, result.Keys);
     }
 
     [Theory]
@@ -361,11 +362,10 @@ public class OfficeMetadataPluginTests
     public async Task OversizedSource_IsRejectedBeforeAnyByteIsRead()
     {
         var document = OfficeFixtures.Docx();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         var plugin = new OfficeMetadataPlugin(new OfficePluginOptions(maxSourceBytes: document.Length - 1));
 
-        await Assert.ThrowsAsync<OfficeSourceTooLargeException>(() => plugin.ExtractAsync(
-            Item(document), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<OfficeSourceTooLargeException>(() => OfficeMetadataPluginTests.GatherAsync(plugin, ".docx", source, null, CancellationToken.None));
 
         Assert.Equal(0, source.ChargedBytes);
         Assert.Equal(0, source.ReadCount);
@@ -375,12 +375,11 @@ public class OfficeMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var document = OfficeFixtures.Docx();
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new OfficeMetadataPlugin().ExtractAsync(
-            Item(document), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -391,16 +390,8 @@ public class OfficeMetadataPluginTests
         var schema = OfficeSchema.Metadata;
         var result = await ExtractAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
 
-        Assert.NotEmpty(result.Values);
-        foreach (var value in result.Values)
-        {
-            var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-            Assert.NotNull(field);
-            Assert.Equal(field!.Type, value.Type);
-        }
-
-        Assert.Equal(result.Values.Count,
-            result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.NotEmpty(result);
+        Assert.All(result.Keys, key => Assert.Contains(OfficeSchema.Metadata.Fields, field => field.Key == key));
     }
 
     [Fact]
@@ -418,10 +409,9 @@ public class OfficeMetadataPluginTests
     public async Task ReadingChargesTheSourceOnceAndNeverTouchesTheFilesystem()
     {
         var document = OfficeFixtures.LegacyWord(OfficeFixtures.FullSummary());
-        var source = new ByteArrayMediaSource(document);
+        var source = new ByteArrayMetadataStream(document);
 
-        await new OfficeMetadataPlugin().ExtractAsync(
-            Item(document), source, null, CancellationToken.None);
+        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -433,32 +423,36 @@ public class OfficeMetadataPluginTests
         var reports = new CollectingProgress();
         var document = OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp());
 
-        await new OfficeMetadataPlugin().ExtractAsync(
-            Item(document), new ByteArrayMediaSource(document), reports, CancellationToken.None);
+        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", new ByteArrayMetadataStream(document), reports, CancellationToken.None);
 
         Assert.NotEmpty(reports.Values);
         Assert.Equal(1, reports.Values[^1]);
         Assert.All(reports.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    internal static Task<MediaExtractionResult> ExtractAsync(byte[] document) =>
-        new OfficeMetadataPlugin().ExtractAsync(
-            Item(document),
-            new ByteArrayMediaSource(document),
-            progress: null,
-            CancellationToken.None);
+    internal static Task<Dictionary<string, object>> ExtractAsync(byte[] document) =>
+        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-    internal static MediaItem Item(byte[] document) =>
-        new(".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", document.Length);
+    internal static string? Text(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as string;
 
-    internal static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    internal static long? Integer(Dictionary<string, object> result, string key) =>
+        result.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
 
-    internal static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    internal static DateTimeOffset? Timestamp(Dictionary<string, object> result, string key) =>
+        result.GetValueOrDefault(key) as DateTimeOffset?;
 
-    internal static DateTimeOffset? Timestamp(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Timestamp;
+    internal static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
+        ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture" + extension, source) { Progress = progress })
+        {
+            var properties = new Dictionary<string, object>();
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            return properties;
+        }
+    }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
     {

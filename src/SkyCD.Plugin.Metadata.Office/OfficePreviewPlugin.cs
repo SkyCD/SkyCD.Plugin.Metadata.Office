@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -17,8 +18,20 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// an unreadable part all return an empty artifact list, which the host records as an explicit "no preview",
 /// so the metadata capability's result is never put at risk by the preview.
 /// </remarks>
-public sealed class OfficePreviewPlugin : IMediaPreviewCapability
+public sealed class OfficePreviewPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Office Preview";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private readonly OfficePluginOptions options;
 
     public OfficePreviewPlugin()
@@ -34,23 +47,25 @@ public sealed class OfficePreviewPlugin : IMediaPreviewCapability
     public MediaDescriptor Descriptor =>
         new(OfficeSchema.Extensions, OfficeSchema.ContentTypes, OfficeSchema.Preview);
 
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var data = await OfficeSourceReader.ReadSourceAsync(item, source, options, cancellationToken)
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
+        var data = await OfficeSourceReader.ReadSourceAsync(input, properties, options.MaxSourceBytes, cancellationToken)
             .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(new MediaProgress(0.5));
+        input.Progress?.Report(new MediaProgress(0.5));
 
         var thumbnail = OfficeThumbnailReader.Read(
-            data, OfficeFamilyResolver.Normalize(item.Extension), options, cancellationToken);
-        progress?.Report(new MediaProgress(1));
+            data, OfficeFamilyResolver.Normalize(input.FileExtension), options, cancellationToken);
+        input.Progress?.Report(new MediaProgress(1));
 
-        return thumbnail is null
-            ? new MediaPreviewResult([])
-            : new MediaPreviewResult([new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data)]);
+        if (thumbnail is null)
+            return MetadataGatheringResult.Skip(SourceId);
+
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
+        return MetadataGatheringResult.Success(SourceId);
     }
 }

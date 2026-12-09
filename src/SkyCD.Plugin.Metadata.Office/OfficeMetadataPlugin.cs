@@ -27,21 +27,12 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly OfficePluginOptions options;
 
@@ -58,22 +49,22 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(OfficeSchema.Extensions, OfficeSchema.ContentTypes, OfficeSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         try
         {
-            var metadata = await OfficeSourceReader.ReadAllAsync(item, source, options, cancellationToken)
+            var metadata = await OfficeSourceReader.ReadAllAsync(input, properties, options, cancellationToken)
                 .ConfigureAwait(false);
-            progress?.Report(new MediaProgress(0.8));
+            input.Progress?.Report(new MediaProgress(0.8));
 
             cancellationToken.ThrowIfCancellationRequested();
-            var values = BuildValues(metadata);
-            progress?.Report(new MediaProgress(1));
-            return new MediaExtractionResult(values);
+            WriteProperties(properties, metadata);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Success(SourceId);
         }
         catch (Exception exception) when (exception is OfficeDecodeException
                                               or OfficeSourceTooLargeException
@@ -87,86 +78,82 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private static List<MediaMetadataValue> BuildValues(OfficeMetadata metadata)
+    private static void WriteProperties(IDictionary<string, object> properties, OfficeMetadata metadata)
     {
-        var values = new List<MediaMetadataValue>
-        {
-            new(OfficeSchema.Container, MediaMetadataType.Text, Text: metadata.Container)
-        };
+        properties[OfficeSchema.Container] = metadata.Container;
 
-        AddText(values, OfficeSchema.DocumentType, metadata.DocumentType);
+        AddText(properties, OfficeSchema.DocumentType, metadata.DocumentType);
         if (metadata.IsEncrypted)
         {
-            values.Add(new MediaMetadataValue(OfficeSchema.IsEncrypted, MediaMetadataType.Boolean, Boolean: true));
-            AddText(values, OfficeSchema.ProtectionReason, metadata.ProtectionReason);
+            properties[OfficeSchema.IsEncrypted] = true;
+            AddText(properties, OfficeSchema.ProtectionReason, metadata.ProtectionReason);
         }
 
         if (metadata.IsTemplate)
         {
-            values.Add(new MediaMetadataValue(OfficeSchema.IsTemplate, MediaMetadataType.Boolean, Boolean: true));
+            properties[OfficeSchema.IsTemplate] = true;
         }
 
-        AddText(values, OfficeSchema.Title, metadata.Title);
-        AddText(values, OfficeSchema.Subject, metadata.Subject);
-        AddText(values, OfficeSchema.Author, metadata.Author);
-        AddText(values, OfficeSchema.Keywords, metadata.Keywords);
-        AddText(values, OfficeSchema.Comments, metadata.Comments);
-        AddText(values, OfficeSchema.Category, metadata.Category);
-        AddText(values, OfficeSchema.ContentStatus, metadata.ContentStatus);
-        AddText(values, OfficeSchema.Template, metadata.Template);
-        AddText(values, OfficeSchema.LastSavedBy, metadata.LastSavedBy);
-        AddText(values, OfficeSchema.RevisionNumber, metadata.RevisionNumber);
-        AddText(values, OfficeSchema.Language, metadata.Language);
-        AddText(values, OfficeSchema.ApplicationName, metadata.ApplicationName);
-        AddText(values, OfficeSchema.ApplicationVersion, metadata.ApplicationVersion);
-        AddText(values, OfficeSchema.Company, metadata.Company);
-        AddText(values, OfficeSchema.Manager, metadata.Manager);
+        AddText(properties, OfficeSchema.Title, metadata.Title);
+        AddText(properties, OfficeSchema.Subject, metadata.Subject);
+        AddText(properties, OfficeSchema.Author, metadata.Author);
+        AddText(properties, OfficeSchema.Keywords, metadata.Keywords);
+        AddText(properties, OfficeSchema.Comments, metadata.Comments);
+        AddText(properties, OfficeSchema.Category, metadata.Category);
+        AddText(properties, OfficeSchema.ContentStatus, metadata.ContentStatus);
+        AddText(properties, OfficeSchema.Template, metadata.Template);
+        AddText(properties, OfficeSchema.LastSavedBy, metadata.LastSavedBy);
+        AddText(properties, OfficeSchema.RevisionNumber, metadata.RevisionNumber);
+        AddText(properties, OfficeSchema.Language, metadata.Language);
+        AddText(properties, OfficeSchema.ApplicationName, metadata.ApplicationName);
+        AddText(properties, OfficeSchema.ApplicationVersion, metadata.ApplicationVersion);
+        AddText(properties, OfficeSchema.Company, metadata.Company);
+        AddText(properties, OfficeSchema.Manager, metadata.Manager);
 
-        AddTimestamp(values, OfficeSchema.CreatedAt, metadata.CreatedAt);
-        AddTimestamp(values, OfficeSchema.ModifiedAt, metadata.ModifiedAt);
-        AddTimestamp(values, OfficeSchema.LastPrintedAt, metadata.LastPrintedAt);
+        AddTimestamp(properties, OfficeSchema.CreatedAt, metadata.CreatedAt);
+        AddTimestamp(properties, OfficeSchema.ModifiedAt, metadata.ModifiedAt);
+        AddTimestamp(properties, OfficeSchema.LastPrintedAt, metadata.LastPrintedAt);
 
-        AddPositiveInteger(values, OfficeSchema.PageCount, metadata.PageCount);
-        AddPositiveInteger(values, OfficeSchema.WordCount, metadata.WordCount);
-        AddPositiveInteger(values, OfficeSchema.CharacterCount, metadata.CharacterCount);
-        AddPositiveInteger(values, OfficeSchema.SlideCount, metadata.SlideCount);
-        AddPositiveInteger(values, OfficeSchema.SheetCount, metadata.SheetCount);
-        AddPositiveInteger(values, OfficeSchema.SectionCount, metadata.SectionCount);
-        AddPositiveInteger(values, OfficeSchema.TableCount, metadata.TableCount);
-        AddPositiveInteger(values, OfficeSchema.QueryCount, metadata.QueryCount);
-        AddPositiveInteger(values, OfficeSchema.TaskCount, metadata.TaskCount);
-        AddPositiveInteger(values, OfficeSchema.TopLevelTaskCount, metadata.TopLevelTaskCount);
+        AddPositiveInteger(properties, OfficeSchema.PageCount, metadata.PageCount);
+        AddPositiveInteger(properties, OfficeSchema.WordCount, metadata.WordCount);
+        AddPositiveInteger(properties, OfficeSchema.CharacterCount, metadata.CharacterCount);
+        AddPositiveInteger(properties, OfficeSchema.SlideCount, metadata.SlideCount);
+        AddPositiveInteger(properties, OfficeSchema.SheetCount, metadata.SheetCount);
+        AddPositiveInteger(properties, OfficeSchema.SectionCount, metadata.SectionCount);
+        AddPositiveInteger(properties, OfficeSchema.TableCount, metadata.TableCount);
+        AddPositiveInteger(properties, OfficeSchema.QueryCount, metadata.QueryCount);
+        AddPositiveInteger(properties, OfficeSchema.TaskCount, metadata.TaskCount);
+        AddPositiveInteger(properties, OfficeSchema.TopLevelTaskCount, metadata.TopLevelTaskCount);
 
-        AddTimestamp(values, OfficeSchema.PlanStartAt, metadata.PlanStartAt);
-        AddTimestamp(values, OfficeSchema.PlanFinishAt, metadata.PlanFinishAt);
+        AddTimestamp(properties, OfficeSchema.PlanStartAt, metadata.PlanStartAt);
+        AddTimestamp(properties, OfficeSchema.PlanFinishAt, metadata.PlanFinishAt);
 
-        AddText(values, OfficeSchema.PageTitles, metadata.PageTitles);
-        AddText(values, OfficeSchema.FormatProfile, metadata.FormatProfile);
+        AddText(properties, OfficeSchema.PageTitles, metadata.PageTitles);
+        AddText(properties, OfficeSchema.FormatProfile, metadata.FormatProfile);
 
-        return values;
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+            properties[key] = text;
         }
     }
 
-    private static void AddTimestamp(List<MediaMetadataValue> values, string key, DateTimeOffset? timestamp)
+    private static void AddTimestamp(IDictionary<string, object> properties, string key, DateTimeOffset? timestamp)
     {
         if (timestamp is { } value)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Timestamp, Timestamp: value));
+            properties[key] = value;
         }
     }
 
-    private static void AddPositiveInteger(List<MediaMetadataValue> values, string key, long? number)
+    private static void AddPositiveInteger(IDictionary<string, object> properties, string key, long? number)
     {
         if (number is > 0)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: number));
+            properties[key] = number.Value;
         }
     }
 }

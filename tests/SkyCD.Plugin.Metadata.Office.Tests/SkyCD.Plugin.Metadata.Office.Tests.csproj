@@ -22,7 +22,7 @@
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.1]" />
+        <PackageReference Include="SkyCD.Testing" Version="[3.0.0-alpha.2]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Metadata.Office/SkyCD.Plugin.Metadata.Office.csproj" />
     </ItemGroup>
 </Project>
