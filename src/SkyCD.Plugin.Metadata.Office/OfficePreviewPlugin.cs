@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -65,7 +66,7 @@ public sealed class OfficePreviewPlugin : IMetadataGatherer
         if (thumbnail is null)
             return MetadataGatheringResult.Skip(SourceId);
 
-        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
+        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact(thumbnail.ContentType, thumbnail.Data);
         return MetadataGatheringResult.Success(SourceId);
     }
 }
