@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
@@ -23,8 +24,8 @@ public class OfficePreviewPluginTests
         Assert.Equal(metadata.Extensions, descriptor.Extensions);
         Assert.Equal(metadata.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.office.preview", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public class OfficePreviewPluginTests
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await OfficeMetadataPluginTests.GatherAsync(gatherer, extension, source, progress, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
