@@ -17,7 +17,7 @@ public class OfficeMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsEveryOfficeApplication()
     {
-        var descriptor = new OfficeMetadataPlugin();
+        var descriptor = new OfficeMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Contains(".docx", descriptor.SupportedExtensions);
         Assert.Contains(".xlsx", descriptor.SupportedExtensions);
@@ -50,7 +50,7 @@ public class OfficeMetadataPluginTests
     [Fact]
     public void Descriptor_LeavesInterchangeFormatsToTheirOwners()
     {
-        var descriptor = new OfficeMetadataPlugin();
+        var descriptor = new OfficeMetadataPlugin(new RecordingTranslationRegistry());
 
         // These belong to other plugins: .xml and .txt to the XML, plain-text and text-metadata plugins, .msg to
         // Email, .odt to OpenDocument, .wpd to WordPerfect and .pdf to PDF. A plan is not a generic .xml.
@@ -68,7 +68,7 @@ public class OfficeMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsEachExtensionAndContentTypeOnce()
     {
-        var descriptor = new OfficeMetadataPlugin();
+        var descriptor = new OfficeMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal(descriptor.SupportedExtensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             descriptor.SupportedExtensions.Count);
@@ -362,7 +362,7 @@ public class OfficeMetadataPluginTests
     {
         var document = OfficeFixtures.Docx();
         var source = new ByteArrayMetadataStream(document);
-        var plugin = new OfficeMetadataPlugin(new OfficePluginOptions(maxSourceBytes: document.Length - 1));
+        var plugin = new OfficeMetadataPlugin(new RecordingTranslationRegistry(), new OfficePluginOptions(maxSourceBytes: document.Length - 1));
 
         await Assert.ThrowsAsync<OfficeSourceTooLargeException>(() => OfficeMetadataPluginTests.GatherAsync(plugin, ".docx", source, null, CancellationToken.None));
 
@@ -378,7 +378,7 @@ public class OfficeMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(new RecordingTranslationRegistry()), ".docx", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -400,7 +400,7 @@ public class OfficeMetadataPluginTests
         var document = OfficeFixtures.LegacyWord(OfficeFixtures.FullSummary());
         var source = new ByteArrayMetadataStream(document);
 
-        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, CancellationToken.None);
+        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(new RecordingTranslationRegistry()), ".docx", source, null, CancellationToken.None);
 
         Assert.Equal(document.Length, source.ChargedBytes);
         Assert.Equal(1, source.ReadCount);
@@ -412,7 +412,7 @@ public class OfficeMetadataPluginTests
         var reports = new CollectingProgress();
         var document = OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp());
 
-        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", new ByteArrayMetadataStream(document), reports, CancellationToken.None);
+        await OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(new RecordingTranslationRegistry()), ".docx", new ByteArrayMetadataStream(document), reports, CancellationToken.None);
 
         Assert.NotEmpty(reports.Values);
         Assert.Equal(1, reports.Values[^1]);
@@ -420,7 +420,7 @@ public class OfficeMetadataPluginTests
     }
 
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] document) =>
-        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", new ByteArrayMetadataStream(document), null, CancellationToken.None);
+        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(new RecordingTranslationRegistry()), ".docx", new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
     internal static string? Text(Dictionary<string, object> result, string key) =>
         result.GetValueOrDefault(key) as string;

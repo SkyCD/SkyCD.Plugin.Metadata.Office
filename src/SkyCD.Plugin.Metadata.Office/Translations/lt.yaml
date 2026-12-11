@@ -1,0 +1,30 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        office:
+          exceptions:
+            office_damaged_compound_difat_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_damaged_compound_fat_list_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_damaged_compound_mini_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_damaged_compound_mini_stream_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_damaged_compound_stream_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_damaged_named_compound_chain_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_document_parse_exception: "Nepavyko nuskaityti dokumento."
+            office_empty_source_exception: "Dokumento šaltinis tuščias."
+            office_invalid_compound_difat_count_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_invalid_compound_fat_count_exception: "Dokumento sudėtinio failo struktūra pažeista."
+            office_invalid_compound_signature_exception: "Dokumento antraštė netinkama."
+            office_missing_compound_directory_exception: "Trūksta būtinos dokumento dalies."
+            office_missing_compound_mini_fat_exception: "Trūksta būtinos dokumento dalies."
+            office_missing_compound_root_exception: "Trūksta būtinos dokumento dalies."
+            office_missing_office_document_stream_exception: "Trūksta būtinos dokumento dalies."
+            office_missing_office_package_part_exception: "Trūksta būtinos dokumento dalies."
+            office_package_read_exception: "Nepavyko atidaryti dokumento paketo."
+            office_source_too_large_exception: "Dokumentas viršija palaikomą dydžio ribą."
+            office_truncated_compound_document_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            office_truncated_compound_header_exception: "Dokumento antraštė nepilna."
+            office_truncated_named_compound_chain_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            office_truncated_source_exception: "Dokumentas baigėsi anksčiau, nei perskaitomi visi numatyti duomenys."
+            office_unsupported_compound_sector_size_exception: "Dokumente naudojamas nepalaikomas sudėtinio failo sektoriaus dydis."
+            office_unsupported_container_exception: "Dokumento formatas nepalaikomas."
