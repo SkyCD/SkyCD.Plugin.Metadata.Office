@@ -143,7 +143,7 @@ public class OfficePreviewPluginTests
     {
         var document = OfficeFixtures.Truncate(OfficeFixtures.DocxWithThumbnail(), 100);
 
-        await Assert.ThrowsAsync<OfficeDecodeException>(() => PreviewAsync(document));
+        await Assert.ThrowsAnyAsync<OfficeDecodeException>(() => PreviewAsync(document));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class OfficePreviewPluginTests
     {
         var document = "This is not an Office document."u8.ToArray();
 
-        await Assert.ThrowsAsync<OfficeDecodeException>(() => PreviewAsync(document));
+        await Assert.ThrowsAnyAsync<OfficeDecodeException>(() => PreviewAsync(document));
     }
 
     [Fact]

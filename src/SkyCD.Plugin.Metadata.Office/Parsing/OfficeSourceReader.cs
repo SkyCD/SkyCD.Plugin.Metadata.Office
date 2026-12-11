@@ -90,8 +90,7 @@ internal static class OfficeSourceReader
             return ReadCompound(data, options, hint, extension);
         }
 
-        throw new OfficeDecodeException(
-            "the source is neither an OOXML package, an Office compound document nor a OneNote, Access or Project file");
+        throw new OfficeUnsupportedContainerException();
     }
 
     /// <summary>True when the compound file wraps an encrypted OOXML package rather than a legacy document.</summary>
@@ -105,7 +104,7 @@ internal static class OfficeSourceReader
         CancellationToken cancellationToken)
     {
         var family = SniffPackageFamily(data)
-            ?? throw new OfficeDecodeException("the package holds no Word, Excel, PowerPoint or Visio document part");
+            ?? throw new OfficeMissingOfficePackagePartException();
 
         return family switch
         {
@@ -150,7 +149,7 @@ internal static class OfficeSourceReader
         }
         catch (InvalidDataException exception)
         {
-            throw new OfficeDecodeException("the package structure could not be read", exception);
+            throw new OfficePackageReadException(exception);
         }
     }
 
@@ -180,7 +179,7 @@ internal static class OfficeSourceReader
             }
             catch (EndOfStreamException exception)
             {
-                throw new OfficeDecodeException("the source ended before its reported length", exception);
+                throw new OfficeTruncatedSourceException(exception);
             }
         }
         else
@@ -203,7 +202,7 @@ internal static class OfficeSourceReader
         }
 
         if (bytes.Length == 0)
-            throw new OfficeDecodeException("the source is empty");
+            throw new OfficeEmptySourceException();
 
         return bytes;
     }

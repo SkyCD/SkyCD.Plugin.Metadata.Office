@@ -65,8 +65,7 @@ internal static class OfficeThumbnailReader
             return null;
         }
 
-        throw new OfficeDecodeException(
-            "the source is neither an OOXML package, an Office compound document nor a OneNote, Access or Project file");
+        throw new OfficeUnsupportedContainerException();
     }
 
     private static OfficeThumbnail? ReadPackageThumbnail(byte[] data, OfficePluginOptions options,
@@ -88,7 +87,7 @@ internal static class OfficeThumbnailReader
         }
         catch (InvalidDataException exception)
         {
-            throw new OfficeDecodeException("the package structure could not be read", exception);
+            throw new OfficePackageReadException(exception);
         }
     }
 

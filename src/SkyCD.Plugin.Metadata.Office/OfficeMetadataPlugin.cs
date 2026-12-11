@@ -74,7 +74,7 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
         }
         catch (Exception exception)
         {
-            throw new OfficeDecodeException("the document structure could not be parsed", exception);
+            throw new OfficeDocumentParseException(exception);
         }
     }
 

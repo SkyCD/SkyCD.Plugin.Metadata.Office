@@ -64,24 +64,24 @@ internal sealed class CompoundFile
 
         if (!HasSignature(data))
         {
-            throw new OfficeDecodeException("the source is not a compound file");
+            throw new OfficeInvalidCompoundSignatureException();
         }
 
         if (data.Length < HeaderBytes)
         {
-            throw new OfficeDecodeException("the compound document header is truncated");
+            throw new OfficeTruncatedCompoundHeaderException();
         }
 
         var sectorShift = ReadU16(data, 30);
         if (sectorShift is not (9 or 12))
         {
-            throw new OfficeDecodeException("the compound document declares an unsupported sector size");
+            throw new OfficeUnsupportedCompoundSectorSizeException();
         }
 
         var sectorSize = 1 << sectorShift;
         if (data.Length < 2 * sectorSize)
         {
-            throw new OfficeDecodeException("the compound document is truncated");
+            throw new OfficeTruncatedCompoundDocumentException();
         }
 
         // The header occupies the first sector even when version 4 uses 4096-byte sectors.
@@ -89,14 +89,14 @@ internal sealed class CompoundFile
         var fatSectorCount = ReadU32(data, 44);
         if (fatSectorCount > (uint)sectorCount)
         {
-            throw new OfficeDecodeException("the compound document declares more FAT sectors than it contains");
+            throw new OfficeInvalidCompoundFatCountException();
         }
 
         var fat = ReadFat(data, sectorSize, sectorCount, ReadU32(data, 68), ReadU32(data, 72));
         var directory = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 48), "directory");
         if (directory.Length / DirectoryEntryBytes == 0)
         {
-            throw new OfficeDecodeException("the compound document has no directory entries");
+            throw new OfficeMissingCompoundDirectoryException();
         }
 
         var cutoff = ReadU32(data, 56);
@@ -169,7 +169,7 @@ internal sealed class CompoundFile
         {
             if (!IsSector(sector) || !visited.Add(sector))
             {
-                throw new OfficeDecodeException("the compound document stream chain is damaged");
+                throw new OfficeDamagedCompoundStreamChainException();
             }
 
             var available = Math.Min(sectorSize, size - written);
@@ -196,7 +196,7 @@ internal sealed class CompoundFile
         {
             if (sector >= (uint)miniSectorCount || sector >= (uint)miniFatEntries || !visited.Add(sector))
             {
-                throw new OfficeDecodeException("the compound document mini stream chain is damaged");
+                throw new OfficeDamagedCompoundMiniStreamChainException();
             }
 
             var available = Math.Min(MiniSectorBytes, size - written);
@@ -206,7 +206,7 @@ internal sealed class CompoundFile
             sector = ReadU32(miniFatBytes, (int)sector * 4);
             if (sector is FreeSector or FatSector or DifatSector)
             {
-                throw new OfficeDecodeException("the compound document mini stream chain is damaged");
+                throw new OfficeDamagedCompoundMiniStreamChainException();
             }
         }
 
@@ -222,13 +222,13 @@ internal sealed class CompoundFile
 
         if (directoryEntryCount == 0 || directory[66] != DirectoryEntryRoot)
         {
-            throw new OfficeDecodeException("the compound document has no root entry");
+            throw new OfficeMissingCompoundRootException();
         }
 
         var size = ReadU64(directory, 120);
         if (size == 0 || size > (ulong)data.Length || size > int.MaxValue)
         {
-            throw new OfficeDecodeException("the compound document mini stream is damaged");
+            throw new OfficeDamagedCompoundMiniStreamException();
         }
 
         miniStream = ReadRegularStream(ReadU32(directory, 116), (int)size);
@@ -245,7 +245,7 @@ internal sealed class CompoundFile
         miniFat = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 60), "mini FAT");
         if (miniFat.Length == 0)
         {
-            throw new OfficeDecodeException("the compound document has no mini FAT");
+            throw new OfficeMissingCompoundMiniFatException();
         }
 
         return miniFat;
@@ -282,7 +282,7 @@ internal sealed class CompoundFile
     {
         if (difatSectorCount > (uint)sectorCount)
         {
-            throw new OfficeDecodeException("the compound document declares more DIFAT sectors than it contains");
+            throw new OfficeInvalidCompoundDifatCountException();
         }
 
         var fatSectors = new List<uint>();
@@ -301,7 +301,7 @@ internal sealed class CompoundFile
         {
             if (!IsSector(difatSector, sectorCount) || !visited.Add(difatSector))
             {
-                throw new OfficeDecodeException("the compound document DIFAT chain is damaged");
+                throw new OfficeDamagedCompoundDifatChainException();
             }
 
             var offset = SectorOffset(difatSector, sectorSize);
@@ -319,7 +319,7 @@ internal sealed class CompoundFile
 
         if (fatSectors.Count == 0 || fatSectors.Count > sectorCount)
         {
-            throw new OfficeDecodeException("the compound document FAT sector list is damaged");
+            throw new OfficeDamagedCompoundFatListException();
         }
 
         var entriesPerSector = sectorSize / 4;
@@ -328,7 +328,7 @@ internal sealed class CompoundFile
         {
             if (!IsSector(sector, sectorCount))
             {
-                throw new OfficeDecodeException("the compound document FAT sector list is damaged");
+                throw new OfficeDamagedCompoundFatListException();
             }
 
             var offset = SectorOffset(sector, sectorSize);
@@ -351,7 +351,7 @@ internal sealed class CompoundFile
         {
             if (!IsSector(sector, sectorCount) || !visited.Add(sector))
             {
-                throw new OfficeDecodeException($"the compound document {name} chain is damaged");
+                throw new OfficeDamagedNamedCompoundChainException(name);
             }
 
             output.Write(data.AsSpan(SectorOffset(sector, sectorSize), sectorSize));
@@ -367,13 +367,13 @@ internal sealed class CompoundFile
     {
         if (sector >= (uint)fat.Count)
         {
-            throw new OfficeDecodeException($"the compound document {name} chain is truncated");
+            throw new OfficeTruncatedNamedCompoundChainException(name);
         }
 
         var next = fat[(int)sector];
         if (next is FreeSector or FatSector or DifatSector)
         {
-            throw new OfficeDecodeException($"the compound document {name} chain is damaged");
+            throw new OfficeDamagedNamedCompoundChainException(name);
         }
 
         return next;

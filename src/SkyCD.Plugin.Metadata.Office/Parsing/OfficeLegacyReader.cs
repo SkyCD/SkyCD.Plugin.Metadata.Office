@@ -47,8 +47,7 @@ internal static class OfficeLegacyReader
         }
 
         var documentType = DetectDocumentType(compound) ?? (hint is { } family ? OfficeFamilyResolver.DocumentType(family) : null)
-            ?? throw new OfficeDecodeException(
-                "the compound document does not contain a Microsoft Office document stream");
+            ?? throw new OfficeMissingOfficeDocumentStreamException();
 
         var summary = ReadPropertyStream(compound, OfficeSourceReader.SummaryStream, options);
         var documentSummary = ReadPropertyStream(compound, OfficeSourceReader.DocumentSummaryStream, options);

@@ -355,7 +355,7 @@ public class OfficeMetadataPluginTests
             _ => OfficeFixtures.CompoundWithoutOfficeStream()
         };
 
-        await Assert.ThrowsAsync<OfficeDecodeException>(() => ExtractAsync(document));
+        await Assert.ThrowsAnyAsync<OfficeDecodeException>(() => ExtractAsync(document));
     }
 
     [Fact]
