@@ -17,65 +17,65 @@ public class OfficeMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsEveryOfficeApplicationAndSchemaVersionTwo()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Contains(".docx", descriptor.Extensions);
-        Assert.Contains(".xlsx", descriptor.Extensions);
-        Assert.Contains(".pptx", descriptor.Extensions);
-        Assert.Contains(".doc", descriptor.Extensions);
-        Assert.Contains(".dot", descriptor.Extensions);
-        Assert.Contains(".xls", descriptor.Extensions);
-        Assert.Contains(".xlt", descriptor.Extensions);
-        Assert.Contains(".ppt", descriptor.Extensions);
-        Assert.Contains(".pot", descriptor.Extensions);
-        Assert.Contains(".pps", descriptor.Extensions);
-        Assert.Contains(".vsdx", descriptor.Extensions);
-        Assert.Contains(".vsd", descriptor.Extensions);
-        Assert.Contains(".one", descriptor.Extensions);
-        Assert.Contains(".onepkg", descriptor.Extensions);
-        Assert.Contains(".mdb", descriptor.Extensions);
-        Assert.Contains(".accdb", descriptor.Extensions);
-        Assert.Contains(".mpp", descriptor.Extensions);
-        Assert.Contains(".mpx", descriptor.Extensions);
+        Assert.Contains(".docx", descriptor.FileExtensions);
+        Assert.Contains(".xlsx", descriptor.FileExtensions);
+        Assert.Contains(".pptx", descriptor.FileExtensions);
+        Assert.Contains(".doc", descriptor.FileExtensions);
+        Assert.Contains(".dot", descriptor.FileExtensions);
+        Assert.Contains(".xls", descriptor.FileExtensions);
+        Assert.Contains(".xlt", descriptor.FileExtensions);
+        Assert.Contains(".ppt", descriptor.FileExtensions);
+        Assert.Contains(".pot", descriptor.FileExtensions);
+        Assert.Contains(".pps", descriptor.FileExtensions);
+        Assert.Contains(".vsdx", descriptor.FileExtensions);
+        Assert.Contains(".vsd", descriptor.FileExtensions);
+        Assert.Contains(".one", descriptor.FileExtensions);
+        Assert.Contains(".onepkg", descriptor.FileExtensions);
+        Assert.Contains(".mdb", descriptor.FileExtensions);
+        Assert.Contains(".accdb", descriptor.FileExtensions);
+        Assert.Contains(".mpp", descriptor.FileExtensions);
+        Assert.Contains(".mpx", descriptor.FileExtensions);
         Assert.Contains("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            descriptor.ContentTypes);
-        Assert.Contains("application/msword", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.ContentTypes);
-        Assert.Contains("application/onenote", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-access", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-project", descriptor.ContentTypes);
-        Assert.Equal("skycd.office.metadata", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
+            descriptor.FileContentTypes);
+        Assert.Contains("application/msword", descriptor.FileContentTypes);
+        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.FileContentTypes);
+        Assert.Contains("application/onenote", descriptor.FileContentTypes);
+        Assert.Contains("application/vnd.ms-access", descriptor.FileContentTypes);
+        Assert.Contains("application/vnd.ms-project", descriptor.FileContentTypes);
+        Assert.Equal("skycd.office.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
     }
 
     [Fact]
     public void Descriptor_LeavesInterchangeFormatsToTheirOwners()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
         // These belong to other plugins: .xml and .txt to the XML, plain-text and text-metadata plugins, .msg to
         // Email, .odt to OpenDocument, .wpd to WordPerfect and .pdf to PDF. A plan is not a generic .xml.
         foreach (var foreign in new[] { ".xml", ".txt", ".msg", ".odt", ".ods", ".odp", ".wpd", ".pdf", ".csv" })
         {
-            Assert.DoesNotContain(foreign, descriptor.Extensions);
+            Assert.DoesNotContain(foreign, descriptor.FileExtensions);
         }
 
         foreach (var foreign in new[] { "text/xml", "application/xml", "text/plain", "message/rfc822" })
         {
-            Assert.DoesNotContain(foreign, descriptor.ContentTypes);
+            Assert.DoesNotContain(foreign, descriptor.FileContentTypes);
         }
     }
 
     [Fact]
     public void Descriptor_ClaimsEachExtensionAndContentTypeOnce()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Equal(descriptor.Extensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-            descriptor.Extensions.Count);
-        Assert.Equal(descriptor.ContentTypes.Distinct(StringComparer.Ordinal).Count(),
-            descriptor.ContentTypes.Count);
-        Assert.Equal(descriptor.Extensions, new OfficePreviewPlugin().Descriptor.Extensions);
+        Assert.Equal(descriptor.FileExtensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            descriptor.FileExtensions.Count);
+        Assert.Equal(descriptor.FileContentTypes.Distinct(StringComparer.Ordinal).Count(),
+            descriptor.FileContentTypes.Count);
+        Assert.Equal(descriptor.FileExtensions, new OfficePreviewPlugin().FileExtensions);
     }
 
     [Fact]
@@ -387,11 +387,10 @@ public class OfficeMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = OfficeSchema.Metadata;
         var result = await ExtractAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.Metadata.PropertyKeys));
+        Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.MetadataPropertyKeys));
     }
 
     [Fact]

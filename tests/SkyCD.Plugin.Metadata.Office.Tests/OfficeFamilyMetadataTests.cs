@@ -277,7 +277,7 @@ public class OfficeFamilyMetadataTests
             var result = await ExtractAsync(document, extension);
 
             Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.Metadata.PropertyKeys));
+            Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.MetadataPropertyKeys));
         }
     }
 

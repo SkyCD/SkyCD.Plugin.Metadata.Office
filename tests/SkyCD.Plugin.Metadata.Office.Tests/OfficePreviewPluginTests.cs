@@ -18,14 +18,14 @@ public class OfficePreviewPluginTests
     [Fact]
     public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
     {
-        var descriptor = new OfficePreviewPlugin().Descriptor;
-        var metadata = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficePreviewPlugin();
+        var metadata = new OfficeMetadataPlugin();
 
-        Assert.Equal(metadata.Extensions, descriptor.Extensions);
-        Assert.Equal(metadata.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.office.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal(metadata.FileExtensions, descriptor.FileExtensions);
+        Assert.Equal(metadata.FileContentTypes, descriptor.FileContentTypes);
+        Assert.Equal("skycd.office.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]
