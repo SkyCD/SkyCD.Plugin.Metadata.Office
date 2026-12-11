@@ -44,8 +44,8 @@ public class OfficeMetadataPluginTests
         Assert.Contains("application/onenote", descriptor.ContentTypes);
         Assert.Contains("application/vnd.ms-access", descriptor.ContentTypes);
         Assert.Contains("application/vnd.ms-project", descriptor.ContentTypes);
-        Assert.Equal("skycd.office.metadata", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal("skycd.office.metadata", descriptor.SchemaId);
+        Assert.Equal(2, descriptor.SchemaVersion);
     }
 
     [Fact]

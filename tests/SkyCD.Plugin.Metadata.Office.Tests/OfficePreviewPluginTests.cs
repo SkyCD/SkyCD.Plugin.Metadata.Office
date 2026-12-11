@@ -23,9 +23,9 @@ public class OfficePreviewPluginTests
 
         Assert.Equal(metadata.Extensions, descriptor.Extensions);
         Assert.Equal(metadata.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.office.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.PropertyKeys));
+        Assert.Equal("skycd.office.preview", descriptor.SchemaId);
+        Assert.Equal(2, descriptor.SchemaVersion);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
     }
 
     [Fact]

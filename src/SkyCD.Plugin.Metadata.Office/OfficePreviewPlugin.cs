@@ -21,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// </remarks>
 public sealed class OfficePreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => Descriptor.SchemaId;
     public string DisplayName => "Office Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
@@ -46,7 +46,7 @@ public sealed class OfficePreviewPlugin : IMetadataGatherer
     }
 
     public MediaDescriptor Descriptor =>
-        new(OfficeSchema.Extensions, OfficeSchema.ContentTypes, OfficeSchema.Preview);
+        OfficeSchema.Preview with { Extensions = OfficeSchema.Extensions, ContentTypes = OfficeSchema.ContentTypes };
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
