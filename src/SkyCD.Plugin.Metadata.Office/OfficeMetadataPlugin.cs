@@ -22,13 +22,10 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// </remarks>
 public sealed class OfficeMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => OfficeSchema.MetadataSchemaId;
     public string DisplayName => "Office Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -46,13 +43,15 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(OfficeSchema.Extensions, OfficeSchema.ContentTypes, OfficeSchema.Metadata);
+    public IReadOnlyList<string> SupportedExtensions => OfficeSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => OfficeSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (!IsSupported(input))
             return MetadataGatheringResult.Skip(SourceId);
 
         try

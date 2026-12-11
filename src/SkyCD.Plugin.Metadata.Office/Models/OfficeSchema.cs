@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -18,10 +18,8 @@ public static class OfficeSchema
     /// adds the count and profile fields those applications publish. Every version 1 key keeps its meaning,
     /// so a version 1 result for a Word, Excel or PowerPoint document stays comparable.
     /// </summary>
-    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.office.preview";
-    public const int PreviewSchemaVersion = 2;
 
     /// <summary>
     /// How the document is stored: <c>ooxml</c> for a ZIP package, <c>ole</c> for a compound file,
@@ -143,47 +141,5 @@ public static class OfficeSchema
         "application/vnd.ms-project"
     ];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(DocumentType),
-        new MediaMetadataField(IsEncrypted),
-        new MediaMetadataField(ProtectionReason),
-        new MediaMetadataField(IsTemplate),
-        new MediaMetadataField(Title),
-        new MediaMetadataField(Subject),
-        new MediaMetadataField(Author),
-        new MediaMetadataField(Keywords),
-        new MediaMetadataField(Comments),
-        new MediaMetadataField(Category),
-        new MediaMetadataField(ContentStatus),
-        new MediaMetadataField(Template),
-        new MediaMetadataField(LastSavedBy),
-        new MediaMetadataField(RevisionNumber),
-        new MediaMetadataField(Language),
-        new MediaMetadataField(ApplicationName),
-        new MediaMetadataField(ApplicationVersion),
-        new MediaMetadataField(Company),
-        new MediaMetadataField(Manager),
-        new MediaMetadataField(CreatedAt),
-        new MediaMetadataField(ModifiedAt),
-        new MediaMetadataField(LastPrintedAt),
-        new MediaMetadataField(PageCount),
-        new MediaMetadataField(WordCount),
-        new MediaMetadataField(CharacterCount),
-        new MediaMetadataField(SlideCount),
-        new MediaMetadataField(SheetCount),
-        new MediaMetadataField(SectionCount),
-        new MediaMetadataField(PageTitles),
-        new MediaMetadataField(TableCount),
-        new MediaMetadataField(QueryCount),
-        new MediaMetadataField(TaskCount),
-        new MediaMetadataField(TopLevelTaskCount),
-        new MediaMetadataField(PlanStartAt),
-        new MediaMetadataField(PlanFinishAt),
-        new MediaMetadataField(FormatProfile)
-    ]);
-
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }

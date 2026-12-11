@@ -15,67 +15,66 @@ namespace SkyCD.Plugin.Metadata.Office.Tests;
 public class OfficeMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsEveryOfficeApplicationAndSchemaVersionTwo()
+    public void Descriptor_ClaimsEveryOfficeApplication()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Contains(".docx", descriptor.Extensions);
-        Assert.Contains(".xlsx", descriptor.Extensions);
-        Assert.Contains(".pptx", descriptor.Extensions);
-        Assert.Contains(".doc", descriptor.Extensions);
-        Assert.Contains(".dot", descriptor.Extensions);
-        Assert.Contains(".xls", descriptor.Extensions);
-        Assert.Contains(".xlt", descriptor.Extensions);
-        Assert.Contains(".ppt", descriptor.Extensions);
-        Assert.Contains(".pot", descriptor.Extensions);
-        Assert.Contains(".pps", descriptor.Extensions);
-        Assert.Contains(".vsdx", descriptor.Extensions);
-        Assert.Contains(".vsd", descriptor.Extensions);
-        Assert.Contains(".one", descriptor.Extensions);
-        Assert.Contains(".onepkg", descriptor.Extensions);
-        Assert.Contains(".mdb", descriptor.Extensions);
-        Assert.Contains(".accdb", descriptor.Extensions);
-        Assert.Contains(".mpp", descriptor.Extensions);
-        Assert.Contains(".mpx", descriptor.Extensions);
+        Assert.Contains(".docx", descriptor.SupportedExtensions);
+        Assert.Contains(".xlsx", descriptor.SupportedExtensions);
+        Assert.Contains(".pptx", descriptor.SupportedExtensions);
+        Assert.Contains(".doc", descriptor.SupportedExtensions);
+        Assert.Contains(".dot", descriptor.SupportedExtensions);
+        Assert.Contains(".xls", descriptor.SupportedExtensions);
+        Assert.Contains(".xlt", descriptor.SupportedExtensions);
+        Assert.Contains(".ppt", descriptor.SupportedExtensions);
+        Assert.Contains(".pot", descriptor.SupportedExtensions);
+        Assert.Contains(".pps", descriptor.SupportedExtensions);
+        Assert.Contains(".vsdx", descriptor.SupportedExtensions);
+        Assert.Contains(".vsd", descriptor.SupportedExtensions);
+        Assert.Contains(".one", descriptor.SupportedExtensions);
+        Assert.Contains(".onepkg", descriptor.SupportedExtensions);
+        Assert.Contains(".mdb", descriptor.SupportedExtensions);
+        Assert.Contains(".accdb", descriptor.SupportedExtensions);
+        Assert.Contains(".mpp", descriptor.SupportedExtensions);
+        Assert.Contains(".mpx", descriptor.SupportedExtensions);
         Assert.Contains("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            descriptor.ContentTypes);
-        Assert.Contains("application/msword", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.ContentTypes);
-        Assert.Contains("application/onenote", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-access", descriptor.ContentTypes);
-        Assert.Contains("application/vnd.ms-project", descriptor.ContentTypes);
-        Assert.Equal("skycd.office.metadata", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
+            descriptor.SupportedContentTypes);
+        Assert.Contains("application/msword", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.SupportedContentTypes);
+        Assert.Contains("application/onenote", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-access", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-project", descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
     public void Descriptor_LeavesInterchangeFormatsToTheirOwners()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
         // These belong to other plugins: .xml and .txt to the XML, plain-text and text-metadata plugins, .msg to
         // Email, .odt to OpenDocument, .wpd to WordPerfect and .pdf to PDF. A plan is not a generic .xml.
         foreach (var foreign in new[] { ".xml", ".txt", ".msg", ".odt", ".ods", ".odp", ".wpd", ".pdf", ".csv" })
         {
-            Assert.DoesNotContain(foreign, descriptor.Extensions);
+            Assert.DoesNotContain(foreign, descriptor.SupportedExtensions);
         }
 
         foreach (var foreign in new[] { "text/xml", "application/xml", "text/plain", "message/rfc822" })
         {
-            Assert.DoesNotContain(foreign, descriptor.ContentTypes);
+            Assert.DoesNotContain(foreign, descriptor.SupportedContentTypes);
         }
     }
 
     [Fact]
     public void Descriptor_ClaimsEachExtensionAndContentTypeOnce()
     {
-        var descriptor = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Equal(descriptor.Extensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-            descriptor.Extensions.Count);
-        Assert.Equal(descriptor.ContentTypes.Distinct(StringComparer.Ordinal).Count(),
-            descriptor.ContentTypes.Count);
-        Assert.Equal(descriptor.Extensions, new OfficePreviewPlugin().Descriptor.Extensions);
+        Assert.Equal(descriptor.SupportedExtensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            descriptor.SupportedExtensions.Count);
+        Assert.Equal(descriptor.SupportedContentTypes.Distinct(StringComparer.Ordinal).Count(),
+            descriptor.SupportedContentTypes.Count);
+        Assert.Equal(descriptor.SupportedExtensions, new OfficePreviewPlugin().SupportedExtensions);
     }
 
     [Fact]
@@ -382,16 +381,6 @@ public class OfficeMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = OfficeSchema.Metadata;
-        var result = await ExtractAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(OfficeSchema.Metadata.Fields, field => field.Key == key));
     }
 
     [Fact]

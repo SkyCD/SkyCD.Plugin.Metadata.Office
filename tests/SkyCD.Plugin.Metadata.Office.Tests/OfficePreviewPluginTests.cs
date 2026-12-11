@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.Buffers.Binary;
@@ -16,16 +16,14 @@ namespace SkyCD.Plugin.Metadata.Office.Tests;
 public class OfficePreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
+    public void Descriptor_ClaimsTheSameSources()
     {
-        var descriptor = new OfficePreviewPlugin().Descriptor;
-        var metadata = new OfficeMetadataPlugin().Descriptor;
+        var descriptor = new OfficePreviewPlugin();
+        var metadata = new OfficeMetadataPlugin();
 
-        Assert.Equal(metadata.Extensions, descriptor.Extensions);
-        Assert.Equal(metadata.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.office.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(metadata.SupportedExtensions, descriptor.SupportedExtensions);
+        Assert.Equal(metadata.SupportedContentTypes, descriptor.SupportedContentTypes);
+
     }
 
     [Fact]
@@ -33,10 +31,10 @@ public class OfficePreviewPluginTests
     {
         var preview = await PreviewAsync(OfficeFixtures.DocxWithThumbnail());
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
-        Assert.Equal("image/jpeg", artifact.ContentType);
-        Assert.Equal(0xFF, artifact.Data.Span[0]);
-        Assert.Equal(0xD8, artifact.Data.Span[1]);
+        var artifact = Assert.IsType<byte[]>(preview);
+
+        Assert.Equal(0xFF, artifact[0]);
+        Assert.Equal(0xD8, artifact[1]);
     }
 
     [Fact]
@@ -96,12 +94,12 @@ public class OfficePreviewPluginTests
 
         var preview = await PreviewAsync(document, extension: ".doc");
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(preview);
-        Assert.Equal("image/bmp", artifact.ContentType);
-        Assert.Equal((byte)'B', artifact.Data.Span[0]);
-        Assert.Equal((byte)'M', artifact.Data.Span[1]);
-        Assert.Equal(14 + dib.Length, BinaryPrimitives.ReadInt32LittleEndian(artifact.Data.Span[2..6]));
-        Assert.Equal(54, BinaryPrimitives.ReadInt32LittleEndian(artifact.Data.Span[10..14]));
+        var artifact = Assert.IsType<byte[]>(preview);
+
+        Assert.Equal((byte)'B', artifact[0]);
+        Assert.Equal((byte)'M', artifact[1]);
+        Assert.Equal(14 + dib.Length, BinaryPrimitives.ReadInt32LittleEndian(artifact.AsSpan()[2..6]));
+        Assert.Equal(54, BinaryPrimitives.ReadInt32LittleEndian(artifact.AsSpan()[10..14]));
     }
 
     [Fact]
@@ -196,15 +194,15 @@ public class OfficePreviewPluginTests
         Assert.All(reports.Values, value => Assert.InRange(value, 0, 1));
     }
 
-    private static Task<MediaPreviewArtifact?> PreviewAsync(byte[] document, OfficePluginOptions? options = null,
+    private static Task<byte[]?> PreviewAsync(byte[] document, OfficePluginOptions? options = null,
         string extension = ".docx") =>
         GetPreviewAsync(new OfficePreviewPlugin(options ?? OfficePluginOptions.Default), extension, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
-    private static async Task<MediaPreviewArtifact?> GetPreviewAsync(OfficePreviewPlugin gatherer, string extension,
+    private static async Task<byte[]?> GetPreviewAsync(OfficePreviewPlugin gatherer, string extension,
         ByteArrayMetadataStream source, IProgress<MediaProgress>? progress, CancellationToken token)
     {
         var properties = await OfficeMetadataPluginTests.GatherAsync(gatherer, extension, source, progress, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     private sealed class CollectingProgress : IProgress<MediaProgress>
