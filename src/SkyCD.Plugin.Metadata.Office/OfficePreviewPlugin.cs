@@ -21,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// </remarks>
 public sealed class OfficePreviewPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => OfficeSchema.PreviewSchemaId;
     public string DisplayName => "Office Preview";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -43,10 +43,6 @@ public sealed class OfficePreviewPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => OfficeSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => OfficeSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => OfficeSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => OfficeSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => OfficeSchema.ContentTypes;
     public int GatheringPriority => 0;

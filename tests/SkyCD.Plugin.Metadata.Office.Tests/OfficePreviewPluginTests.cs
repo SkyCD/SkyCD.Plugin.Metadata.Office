@@ -16,16 +16,14 @@ namespace SkyCD.Plugin.Metadata.Office.Tests;
 public class OfficePreviewPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheSameSourcesAndAnIdentityOnlySchema()
+    public void Descriptor_ClaimsTheSameSources()
     {
         var descriptor = new OfficePreviewPlugin();
         var metadata = new OfficeMetadataPlugin();
 
         Assert.Equal(metadata.SupportedExtensions, descriptor.SupportedExtensions);
         Assert.Equal(metadata.SupportedContentTypes, descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.office.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

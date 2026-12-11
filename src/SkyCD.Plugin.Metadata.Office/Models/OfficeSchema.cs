@@ -18,10 +18,8 @@ public static class OfficeSchema
     /// adds the count and profile fields those applications publish. Every version 1 key keeps its meaning,
     /// so a version 1 result for a Word, Excel or PowerPoint document stays comparable.
     /// </summary>
-    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.office.preview";
-    public const int PreviewSchemaVersion = 2;
 
     /// <summary>
     /// How the document is stored: <c>ooxml</c> for a ZIP package, <c>ole</c> for a compound file,
@@ -143,46 +141,5 @@ public static class OfficeSchema
         "application/vnd.ms-project"
     ];
 
-    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
-        Container,
-        DocumentType,
-        IsEncrypted,
-        ProtectionReason,
-        IsTemplate,
-        Title,
-        Subject,
-        Author,
-        Keywords,
-        Comments,
-        Category,
-        ContentStatus,
-        Template,
-        LastSavedBy,
-        RevisionNumber,
-        Language,
-        ApplicationName,
-        ApplicationVersion,
-        Company,
-        Manager,
-        CreatedAt,
-        ModifiedAt,
-        LastPrintedAt,
-        PageCount,
-        WordCount,
-        CharacterCount,
-        SlideCount,
-        SheetCount,
-        SectionCount,
-        PageTitles,
-        TableCount,
-        QueryCount,
-        TaskCount,
-        TopLevelTaskCount,
-        PlanStartAt,
-        PlanFinishAt,
-        FormatProfile
-    ];
-
     /// <summary>Preview results carry the embedded thumbnail rather than values, so the schema is identity only.</summary>
-    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

@@ -257,31 +257,6 @@ public class OfficeFamilyMetadataTests
     }
 
     [Fact]
-    public async Task EveryApplicationFamily_ConformsToTheDeclaredSchema()
-    {
-        var documents = new (byte[] Document, string Extension)[]
-        {
-            (OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()), ".docx"),
-            (OfficeFixtures.Xlsx(OfficeFixtures.Core(("dc:title", "Budget"))), ".xlsx"),
-            (OfficeFixtures.PptxWithSlides(3), ".pptx"),
-            (OfficeFixtures.Vsdx(), ".vsdx"),
-            (OfficeFixtures.One("Page one"), ".one"),
-            (OfficeFixtures.Accdb(), ".accdb"),
-            (OfficeFixtures.Mpp(), ".mpp"),
-            (OfficeFixtures.LegacyWord(OfficeFixtures.FullSummary()), ".doc"),
-            (OfficeFixtures.LegacyVisio(), ".vsd")
-        };
-
-        foreach (var (document, extension) in documents)
-        {
-            var result = await ExtractAsync(document, extension);
-
-            Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.MetadataPropertyKeys));
-        }
-    }
-
-    [Fact]
     public void PluginSources_NeverResolveAPathOrWriteATemporaryFile()
     {
         // The host hands the plugin a bounded source and nothing else. A path in these files would let a

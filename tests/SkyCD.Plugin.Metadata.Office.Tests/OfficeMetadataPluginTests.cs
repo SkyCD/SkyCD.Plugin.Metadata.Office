@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.Office.Tests;
 public class OfficeMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsEveryOfficeApplicationAndSchemaVersionTwo()
+    public void Descriptor_ClaimsEveryOfficeApplication()
     {
         var descriptor = new OfficeMetadataPlugin();
 
@@ -44,8 +44,7 @@ public class OfficeMetadataPluginTests
         Assert.Contains("application/onenote", descriptor.SupportedContentTypes);
         Assert.Contains("application/vnd.ms-access", descriptor.SupportedContentTypes);
         Assert.Contains("application/vnd.ms-project", descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.office.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
+
     }
 
     [Fact]
@@ -382,15 +381,6 @@ public class OfficeMetadataPluginTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), ".docx", source, null, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var result = await ExtractAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
-
-        Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.MetadataPropertyKeys));
     }
 
     [Fact]
