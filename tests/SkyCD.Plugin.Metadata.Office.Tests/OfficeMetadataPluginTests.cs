@@ -391,7 +391,7 @@ public class OfficeMetadataPluginTests
         var result = await ExtractAsync(OfficeFixtures.Docx(OfficeFixtures.FullCore(), OfficeFixtures.FullApp()));
 
         Assert.NotEmpty(result);
-        Assert.All(result.Keys, key => Assert.Contains(OfficeSchema.Metadata.Fields, field => field.Key == key));
+        Assert.All(result.Keys, key => Assert.Contains(key, OfficeSchema.Metadata.PropertyKeys));
     }
 
     [Fact]
