@@ -1,0 +1,30 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        office:
+          exceptions:
+            office_damaged_compound_difat_chain_exception: "The document contains a damaged compound file structure."
+            office_damaged_compound_fat_list_exception: "The document contains a damaged compound file structure."
+            office_damaged_compound_mini_stream_chain_exception: "The document contains a damaged compound file structure."
+            office_damaged_compound_mini_stream_exception: "The document contains a damaged compound file structure."
+            office_damaged_compound_stream_chain_exception: "The document contains a damaged compound file structure."
+            office_damaged_named_compound_chain_exception: "The document contains a damaged compound file structure."
+            office_document_parse_exception: "The document could not be read."
+            office_empty_source_exception: "The document source is empty."
+            office_invalid_compound_difat_count_exception: "The document contains a damaged compound file structure."
+            office_invalid_compound_fat_count_exception: "The document contains a damaged compound file structure."
+            office_invalid_compound_signature_exception: "The document header is invalid."
+            office_missing_compound_directory_exception: "A required part of the document is missing."
+            office_missing_compound_mini_fat_exception: "A required part of the document is missing."
+            office_missing_compound_root_exception: "A required part of the document is missing."
+            office_missing_office_document_stream_exception: "A required part of the document is missing."
+            office_missing_office_package_part_exception: "A required part of the document is missing."
+            office_package_read_exception: "The document package could not be opened."
+            office_source_too_large_exception: "The document exceeds the supported size limit."
+            office_truncated_compound_document_exception: "The document ended before all expected data could be read."
+            office_truncated_compound_header_exception: "The document header is incomplete."
+            office_truncated_named_compound_chain_exception: "The document ended before all expected data could be read."
+            office_truncated_source_exception: "The document ended before all expected data could be read."
+            office_unsupported_compound_sector_size_exception: "The document uses an unsupported compound file sector size."
+            office_unsupported_container_exception: "The document format is unsupported."

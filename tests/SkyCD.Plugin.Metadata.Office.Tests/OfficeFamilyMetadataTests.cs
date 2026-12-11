@@ -293,7 +293,7 @@ public class OfficeFamilyMetadataTests
     }
 
     private static Task<Dictionary<string, object>> ExtractAsync(byte[] document, string extension) =>
-        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(), extension, new ByteArrayMetadataStream(document), null, CancellationToken.None);
+        OfficeMetadataPluginTests.GatherAsync(new OfficeMetadataPlugin(new RecordingTranslationRegistry()), extension, new ByteArrayMetadataStream(document), null, CancellationToken.None);
 
     private static string? Text(Dictionary<string, object> result, string key) =>
         result.GetValueOrDefault(key) as string;

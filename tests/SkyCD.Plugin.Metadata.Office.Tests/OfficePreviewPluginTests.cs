@@ -19,7 +19,7 @@ public class OfficePreviewPluginTests
     public void Descriptor_ClaimsTheSameSources()
     {
         var descriptor = new OfficePreviewPlugin();
-        var metadata = new OfficeMetadataPlugin();
+        var metadata = new OfficeMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal(metadata.SupportedExtensions, descriptor.SupportedExtensions);
         Assert.Equal(metadata.SupportedContentTypes, descriptor.SupportedContentTypes);
