@@ -21,8 +21,8 @@ public class OfficePreviewPluginTests
         var descriptor = new OfficePreviewPlugin();
         var metadata = new OfficeMetadataPlugin();
 
-        Assert.Equal(metadata.FileExtensions, descriptor.FileExtensions);
-        Assert.Equal(metadata.FileContentTypes, descriptor.FileContentTypes);
+        Assert.Equal(metadata.SupportedExtensions, descriptor.SupportedExtensions);
+        Assert.Equal(metadata.SupportedContentTypes, descriptor.SupportedContentTypes);
         Assert.Equal("skycd.office.preview", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));

@@ -19,31 +19,31 @@ public class OfficeMetadataPluginTests
     {
         var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Contains(".docx", descriptor.FileExtensions);
-        Assert.Contains(".xlsx", descriptor.FileExtensions);
-        Assert.Contains(".pptx", descriptor.FileExtensions);
-        Assert.Contains(".doc", descriptor.FileExtensions);
-        Assert.Contains(".dot", descriptor.FileExtensions);
-        Assert.Contains(".xls", descriptor.FileExtensions);
-        Assert.Contains(".xlt", descriptor.FileExtensions);
-        Assert.Contains(".ppt", descriptor.FileExtensions);
-        Assert.Contains(".pot", descriptor.FileExtensions);
-        Assert.Contains(".pps", descriptor.FileExtensions);
-        Assert.Contains(".vsdx", descriptor.FileExtensions);
-        Assert.Contains(".vsd", descriptor.FileExtensions);
-        Assert.Contains(".one", descriptor.FileExtensions);
-        Assert.Contains(".onepkg", descriptor.FileExtensions);
-        Assert.Contains(".mdb", descriptor.FileExtensions);
-        Assert.Contains(".accdb", descriptor.FileExtensions);
-        Assert.Contains(".mpp", descriptor.FileExtensions);
-        Assert.Contains(".mpx", descriptor.FileExtensions);
+        Assert.Contains(".docx", descriptor.SupportedExtensions);
+        Assert.Contains(".xlsx", descriptor.SupportedExtensions);
+        Assert.Contains(".pptx", descriptor.SupportedExtensions);
+        Assert.Contains(".doc", descriptor.SupportedExtensions);
+        Assert.Contains(".dot", descriptor.SupportedExtensions);
+        Assert.Contains(".xls", descriptor.SupportedExtensions);
+        Assert.Contains(".xlt", descriptor.SupportedExtensions);
+        Assert.Contains(".ppt", descriptor.SupportedExtensions);
+        Assert.Contains(".pot", descriptor.SupportedExtensions);
+        Assert.Contains(".pps", descriptor.SupportedExtensions);
+        Assert.Contains(".vsdx", descriptor.SupportedExtensions);
+        Assert.Contains(".vsd", descriptor.SupportedExtensions);
+        Assert.Contains(".one", descriptor.SupportedExtensions);
+        Assert.Contains(".onepkg", descriptor.SupportedExtensions);
+        Assert.Contains(".mdb", descriptor.SupportedExtensions);
+        Assert.Contains(".accdb", descriptor.SupportedExtensions);
+        Assert.Contains(".mpp", descriptor.SupportedExtensions);
+        Assert.Contains(".mpx", descriptor.SupportedExtensions);
         Assert.Contains("application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            descriptor.FileContentTypes);
-        Assert.Contains("application/msword", descriptor.FileContentTypes);
-        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.FileContentTypes);
-        Assert.Contains("application/onenote", descriptor.FileContentTypes);
-        Assert.Contains("application/vnd.ms-access", descriptor.FileContentTypes);
-        Assert.Contains("application/vnd.ms-project", descriptor.FileContentTypes);
+            descriptor.SupportedContentTypes);
+        Assert.Contains("application/msword", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-visio.drawing", descriptor.SupportedContentTypes);
+        Assert.Contains("application/onenote", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-access", descriptor.SupportedContentTypes);
+        Assert.Contains("application/vnd.ms-project", descriptor.SupportedContentTypes);
         Assert.Equal("skycd.office.metadata", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
     }
@@ -57,12 +57,12 @@ public class OfficeMetadataPluginTests
         // Email, .odt to OpenDocument, .wpd to WordPerfect and .pdf to PDF. A plan is not a generic .xml.
         foreach (var foreign in new[] { ".xml", ".txt", ".msg", ".odt", ".ods", ".odp", ".wpd", ".pdf", ".csv" })
         {
-            Assert.DoesNotContain(foreign, descriptor.FileExtensions);
+            Assert.DoesNotContain(foreign, descriptor.SupportedExtensions);
         }
 
         foreach (var foreign in new[] { "text/xml", "application/xml", "text/plain", "message/rfc822" })
         {
-            Assert.DoesNotContain(foreign, descriptor.FileContentTypes);
+            Assert.DoesNotContain(foreign, descriptor.SupportedContentTypes);
         }
     }
 
@@ -71,11 +71,11 @@ public class OfficeMetadataPluginTests
     {
         var descriptor = new OfficeMetadataPlugin();
 
-        Assert.Equal(descriptor.FileExtensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-            descriptor.FileExtensions.Count);
-        Assert.Equal(descriptor.FileContentTypes.Distinct(StringComparer.Ordinal).Count(),
-            descriptor.FileContentTypes.Count);
-        Assert.Equal(descriptor.FileExtensions, new OfficePreviewPlugin().FileExtensions);
+        Assert.Equal(descriptor.SupportedExtensions.Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            descriptor.SupportedExtensions.Count);
+        Assert.Equal(descriptor.SupportedContentTypes.Distinct(StringComparer.Ordinal).Count(),
+            descriptor.SupportedContentTypes.Count);
+        Assert.Equal(descriptor.SupportedExtensions, new OfficePreviewPlugin().SupportedExtensions);
     }
 
     [Fact]

@@ -48,10 +48,10 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => OfficeSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => OfficeSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => OfficeSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => OfficeSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => OfficeSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => OfficeSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
