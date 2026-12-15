@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,7 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
 
     private readonly OfficePluginOptions options;
 
-    public OfficeMetadataPlugin(ITranslationRegistry registry, OfficePluginOptions? options = null)
+    public OfficeMetadataPlugin(ITranslationService registry, OfficePluginOptions? options = null)
     {
         this.options = options ?? OfficePluginOptions.Default;
         ArgumentNullException.ThrowIfNull(registry);
