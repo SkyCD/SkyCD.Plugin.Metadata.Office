@@ -164,13 +164,14 @@ public class OfficeMetadataPluginTests
     }
 
     [Fact]
-    public async Task DocumentWithoutPropertyValues_PublishesIdentityFieldsOnly()
+    public async Task DocumentWithoutPropertyValues_PublishesIdentityAndBodyExcerpt()
     {
         var result = await ExtractAsync(OfficeFixtures.Docx());
 
         Assert.Equal("ooxml", Text(result, OfficeSchema.Container));
         Assert.Equal("word", Text(result, OfficeSchema.DocumentType));
         Assert.Equal("docx", Text(result, OfficeSchema.FormatProfile));
+        Assert.Equal("Fixture body", Text(result, OfficeSchema.TextExcerpt));
         Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
         Assert.DoesNotContain(OfficeSchema.Author, result.Keys);
     }
