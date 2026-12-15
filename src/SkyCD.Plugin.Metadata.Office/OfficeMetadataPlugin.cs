@@ -1,3 +1,4 @@
+using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using System;
@@ -98,6 +99,7 @@ public sealed class OfficeMetadataPlugin : IMetadataGatherer
         AddText(properties, OfficeSchema.Author, metadata.Author);
         AddText(properties, OfficeSchema.Keywords, metadata.Keywords);
         AddText(properties, OfficeSchema.Comments, metadata.Comments);
+        AddText(properties, KnownPropertyKeys.TextExcerpt, metadata.TextExcerpt);
         AddText(properties, OfficeSchema.Category, metadata.Category);
         AddText(properties, OfficeSchema.ContentStatus, metadata.ContentStatus);
         AddText(properties, OfficeSchema.Template, metadata.Template);

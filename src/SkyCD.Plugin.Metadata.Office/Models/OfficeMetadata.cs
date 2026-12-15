@@ -28,6 +28,7 @@ internal sealed record OfficeMetadata
     public string? Author { get; set; }
     public string? Keywords { get; set; }
     public string? Comments { get; set; }
+    public string? TextExcerpt { get; set; }
     public string? Category { get; set; }
     public string? ContentStatus { get; set; }
     public string? Template { get; set; }
