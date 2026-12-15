@@ -1,3 +1,4 @@
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -171,7 +172,7 @@ public class OfficeMetadataPluginTests
         Assert.Equal("ooxml", Text(result, OfficeSchema.Container));
         Assert.Equal("word", Text(result, OfficeSchema.DocumentType));
         Assert.Equal("docx", Text(result, OfficeSchema.FormatProfile));
-        Assert.Equal("Fixture body", Text(result, OfficeSchema.TextExcerpt));
+        Assert.Equal("Fixture body", Text(result, KnownPropertyKeys.TextExcerpt));
         Assert.DoesNotContain(OfficeSchema.Title, result.Keys);
         Assert.DoesNotContain(OfficeSchema.Author, result.Keys);
     }

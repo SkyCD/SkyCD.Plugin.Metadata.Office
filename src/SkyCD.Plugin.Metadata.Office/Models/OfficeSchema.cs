@@ -19,8 +19,6 @@ public static class OfficeSchema
     /// so a version 1 result for a Word, Excel or PowerPoint document stays comparable.
     /// </summary>
 
-    public const string TextExcerpt = "TextExcerpt";
-
     public const string PreviewSchemaId = "skycd.office.preview";
 
     /// <summary>
