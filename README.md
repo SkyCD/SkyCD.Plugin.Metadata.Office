@@ -43,5 +43,3 @@ The plugin is also published to the SkyCD marketplace feed and to the SkyCD GitH
 - To fix a bug or add a feature, fork the repository and open a pull request against `main`.
 - Development setup: the current .NET SDK (see `global.json`). The plugin builds from the published `SkyCD.SDK` package, so no SkyCD checkout is needed. Restore only requires access to the SkyCD GitHub Packages feed configured in `NuGet.Config`.
 - Build and test: `dotnet build src/SkyCD.Plugin.Metadata.Office/SkyCD.Plugin.Metadata.Office.csproj -c Release` and `dotnet test tests/SkyCD.Plugin.Metadata.Office.Tests/SkyCD.Plugin.Metadata.Office.Tests.csproj -c Release`.
-
-Licensed under [MIT](LICENSE).
