@@ -1,8 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using OpenMcdf;
 using SkyCD.Plugin.Metadata.Office.Exceptions;
+using OpenMcdfFileFormatException = OpenMcdf.FileFormatException;
 
 namespace SkyCD.Plugin.Metadata.Office.Parsing;
 
@@ -10,20 +10,16 @@ namespace SkyCD.Plugin.Metadata.Office.Parsing;
 /// Read-only access to named streams in an OLE2 compound file held in memory.
 /// </summary>
 /// <remarks>
-/// Office documents predating OOXML wrap the document in a compound file. This reader exists instead of a package
-/// dependency to keep the dependency tree small; the established .NET compound-file library is MPL-2.0
-/// (<c>docs/legal/dependency-policy.md</c>). Only the read
-/// path is implemented: every declared sector, stream size and chain link is checked against the bytes
-/// actually present, and traversal is bounded by the sector count, so a damaged header cannot cause an
-/// unbounded walk or allocation.
+/// Office documents predating OOXML wrap the document in a compound file. Stream access is delegated to OpenMcdf,
+/// an MPL-2.0 package the dependency policy classifies as approved Reciprocal
+/// (<c>docs/legal/dependency-policy.md</c>). This adapter validates the header against the bytes actually
+/// present, keeps every read inside the caller's byte bound, and maps compound-file and truncation failures to
+/// the plugin's decode errors, so a damaged header cannot cause an unbounded walk or allocation.
 /// </remarks>
-internal sealed class CompoundFile
+internal sealed class CompoundFile : IDisposable
 {
     private const int HeaderBytes = 512;
-    private const int DirectoryEntryBytes = 128;
-    private const int MiniSectorBytes = 64;
-    private const int DirectoryEntryStream = 2;
-    private const int DirectoryEntryRoot = 5;
+    private const int MiniStreamCutoff = 4096;
 
     private const uint FreeSector = 0xFFFFFFFF;
     private const uint EndOfChain = 0xFFFFFFFE;
@@ -32,28 +28,9 @@ internal sealed class CompoundFile
 
     private static readonly byte[] Signature = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 
-    private readonly byte[] data;
-    private readonly int sectorSize;
-    private readonly int sectorCount;
-    private readonly uint miniStreamCutoff;
-    private readonly List<uint> fat;
-    private readonly byte[] directory;
-    private readonly int directoryEntryCount;
+    private readonly RootStorage storage;
 
-    private byte[]? miniStream;
-    private byte[]? miniFat;
-
-    private CompoundFile(byte[] data, int sectorSize, int sectorCount, uint miniStreamCutoff,
-        List<uint> fat, byte[] directory)
-    {
-        this.data = data;
-        this.sectorSize = sectorSize;
-        this.sectorCount = sectorCount;
-        this.miniStreamCutoff = miniStreamCutoff;
-        this.fat = fat;
-        this.directory = directory;
-        directoryEntryCount = directory.Length / DirectoryEntryBytes;
-    }
+    private CompoundFile(RootStorage storage) => this.storage = storage;
 
     public static bool HasSignature(ReadOnlySpan<byte> data) =>
         data.Length >= Signature.Length && data[..Signature.Length].SequenceEqual(Signature);
@@ -86,38 +63,60 @@ internal sealed class CompoundFile
 
         // The header occupies the first sector even when version 4 uses 4096-byte sectors.
         var sectorCount = (data.Length - sectorSize) / sectorSize;
-        var fatSectorCount = ReadU32(data, 44);
-        if (fatSectorCount > (uint)sectorCount)
+        if (ReadU32(data, 44) > (uint)sectorCount)
         {
             throw new OfficeInvalidCompoundFatCountException();
         }
 
-        var fat = ReadFat(data, sectorSize, sectorCount, ReadU32(data, 68), ReadU32(data, 72));
-        var directory = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 48), "directory");
-        if (directory.Length / DirectoryEntryBytes == 0)
+        if (ReadU32(data, 72) > (uint)sectorCount)
+        {
+            throw new OfficeInvalidCompoundDifatCountException();
+        }
+
+        var directorySector = ReadU32(data, 48);
+        if (directorySector == EndOfChain)
         {
             throw new OfficeMissingCompoundDirectoryException();
         }
 
-        var cutoff = ReadU32(data, 56);
-        return new CompoundFile(data, sectorSize, sectorCount, cutoff == 0 ? 4096u : cutoff, fat, directory);
+        if (directorySector >= (uint)sectorCount)
+        {
+            throw new OfficeDamagedNamedCompoundChainException("directory");
+        }
+
+        // A header reference beyond the complete sectors present means the document is truncated or damaged;
+        // OpenMcdf reads the mini FAT lazily, so a one-sector stream could otherwise hide the missing sector.
+        var miniFatSector = ReadU32(data, 60);
+        if (miniFatSector is not (EndOfChain or FreeSector or FatSector or DifatSector)
+            && miniFatSector >= (uint)sectorCount)
+        {
+            throw new OfficeDamagedNamedCompoundChainException("mini FAT");
+        }
+
+        try
+        {
+            var opened = RootStorage.Open(new MemoryStream(data, writable: false), StorageModeFlags.None);
+            return new CompoundFile(opened);
+        }
+        catch (Exception exception) when (IsCompoundFailure(exception))
+        {
+            throw CreateChainException("directory", exception);
+        }
     }
 
     /// <summary>Reports whether the compound file has a stream with the given name.</summary>
-    public bool ContainsStream(string name) => FindEntry(name) is not null;
+    public bool ContainsStream(string name) => TryGetStreamInfo(name, out _);
 
     /// <summary>Reads a whole stream, or returns <see langword="false"/> when it is missing or too large.</summary>
     public bool TryReadStream(string name, long maxBytes, out byte[] stream)
     {
         stream = [];
-        var entry = FindEntry(name);
-        if (entry is null || entry.Value.Size == 0 || entry.Value.Size > (ulong)maxBytes
-            || entry.Value.Size > int.MaxValue)
+        if (!TryGetStreamInfo(name, out var size) || size == 0 || size > maxBytes || size > int.MaxValue)
         {
             return false;
         }
 
-        stream = ReadStream(entry.Value, (int)entry.Value.Size);
+        stream = ReadStream(name, size, (int)size);
         return true;
     }
 
@@ -131,271 +130,88 @@ internal sealed class CompoundFile
 
         prefix = [];
         length = 0;
-        var entry = FindEntry(name);
-        if (entry is null)
+        if (!TryGetStreamInfo(name, out var size))
         {
             return false;
         }
 
-        length = (long)Math.Min(entry.Value.Size, long.MaxValue);
-        var take = (int)Math.Min(entry.Value.Size, (ulong)count);
+        length = size;
+        var take = (int)Math.Min(size, count);
         if (take == 0)
         {
             return true;
         }
 
-        prefix = ReadStream(entry.Value, take);
+        prefix = ReadStream(name, size, take);
         return true;
     }
 
-    private byte[] ReadStream(DirectoryEntry entry, int count)
-    {
-        // The storage kind follows the stream's declared size, not how many bytes the caller wants.
-        if (entry.Size >= miniStreamCutoff)
-        {
-            return ReadRegularStream(entry.StartSector, count);
-        }
+    public void Dispose() => storage.Dispose();
 
-        return ReadMiniStream(entry.StartSector, count);
+    private bool TryGetStreamInfo(string name, out long size)
+    {
+        size = 0;
+        try
+        {
+            if (!storage.TryGetEntryInfo(name, out var info))
+            {
+                return false;
+            }
+
+            if (info.Type is not EntryType.Stream)
+            {
+                return false;
+            }
+
+            size = info.Length;
+            return true;
+        }
+        catch (Exception exception) when (IsCompoundFailure(exception))
+        {
+            throw CreateChainException("directory", exception);
+        }
     }
 
-    private byte[] ReadRegularStream(uint startSector, int size)
+    private byte[] ReadStream(string name, long declaredSize, int count)
     {
-        var result = new byte[size];
-        var visited = new HashSet<uint>();
-        var sector = startSector;
-        var written = 0;
-        while (written < size)
+        try
         {
-            if (!IsSector(sector) || !visited.Add(sector))
-            {
-                throw new OfficeDamagedCompoundStreamChainException();
-            }
-
-            var available = Math.Min(sectorSize, size - written);
-            Buffer.BlockCopy(data, SectorOffset(sector), result, written, available);
-            written += available;
-            sector = NextSector(sector, "stream");
-        }
-
-        return result;
-    }
-
-    private byte[] ReadMiniStream(uint startMiniSector, int size)
-    {
-        var stream = GetMiniStream();
-        var miniFatBytes = GetMiniFat();
-        var miniSectorCount = stream.Length / MiniSectorBytes;
-        var miniFatEntries = miniFatBytes.Length / 4;
-
-        var result = new byte[size];
-        var visited = new HashSet<uint>();
-        var sector = startMiniSector;
-        var written = 0;
-        while (written < size)
-        {
-            if (sector >= (uint)miniSectorCount || sector >= (uint)miniFatEntries || !visited.Add(sector))
-            {
-                throw new OfficeDamagedCompoundMiniStreamChainException();
-            }
-
-            var available = Math.Min(MiniSectorBytes, size - written);
-            Buffer.BlockCopy(stream, (int)sector * MiniSectorBytes, result, written, available);
-            written += available;
-
-            sector = ReadU32(miniFatBytes, (int)sector * 4);
-            if (sector is FreeSector or FatSector or DifatSector)
-            {
-                throw new OfficeDamagedCompoundMiniStreamChainException();
-            }
-        }
-
-        return result;
-    }
-
-    private byte[] GetMiniStream()
-    {
-        if (miniStream is not null)
-        {
-            return miniStream;
-        }
-
-        if (directoryEntryCount == 0 || directory[66] != DirectoryEntryRoot)
-        {
-            throw new OfficeMissingCompoundRootException();
-        }
-
-        var size = ReadU64(directory, 120);
-        if (size == 0 || size > (ulong)data.Length || size > int.MaxValue)
-        {
-            throw new OfficeDamagedCompoundMiniStreamException();
-        }
-
-        miniStream = ReadRegularStream(ReadU32(directory, 116), (int)size);
-        return miniStream;
-    }
-
-    private byte[] GetMiniFat()
-    {
-        if (miniFat is not null)
-        {
-            return miniFat;
-        }
-
-        miniFat = ReadChain(data, sectorSize, sectorCount, fat, ReadU32(data, 60), "mini FAT");
-        if (miniFat.Length == 0)
-        {
-            throw new OfficeMissingCompoundMiniFatException();
-        }
-
-        return miniFat;
-    }
-
-    private DirectoryEntry? FindEntry(string name)
-    {
-        for (var index = 0; index < directoryEntryCount; index++)
-        {
-            var offset = index * DirectoryEntryBytes;
-            if (directory[offset + 66] != DirectoryEntryStream)
-            {
-                continue;
-            }
-
-            var nameBytes = ReadU16(directory, offset + 64);
-            if (nameBytes is < 2 or > 64 || (nameBytes & 1) != 0)
-            {
-                continue;
-            }
-
-            var candidate = Encoding.Unicode.GetString(directory, offset, nameBytes - 2);
-            if (string.Equals(candidate, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return new DirectoryEntry(ReadU32(directory, offset + 116), ReadU64(directory, offset + 120));
-            }
-        }
-
-        return null;
-    }
-
-    private static List<uint> ReadFat(byte[] data, int sectorSize, int sectorCount, uint firstDifatSector,
-        uint difatSectorCount)
-    {
-        if (difatSectorCount > (uint)sectorCount)
-        {
-            throw new OfficeInvalidCompoundDifatCountException();
-        }
-
-        var fatSectors = new List<uint>();
-        for (var index = 0; index < 109; index++)
-        {
-            var sector = ReadU32(data, 76 + (index * 4));
-            if (sector is not (FreeSector or EndOfChain or DifatSector))
-            {
-                fatSectors.Add(sector);
-            }
-        }
-
-        var difatSector = firstDifatSector;
-        var visited = new HashSet<uint>();
-        for (var index = 0u; index < difatSectorCount; index++)
-        {
-            if (!IsSector(difatSector, sectorCount) || !visited.Add(difatSector))
-            {
-                throw new OfficeDamagedCompoundDifatChainException();
-            }
-
-            var offset = SectorOffset(difatSector, sectorSize);
-            for (var slot = 0; slot < (sectorSize / 4) - 1; slot++)
-            {
-                var sector = ReadU32(data, offset + (slot * 4));
-                if (sector is not (FreeSector or EndOfChain or DifatSector))
-                {
-                    fatSectors.Add(sector);
-                }
-            }
-
-            difatSector = ReadU32(data, offset + sectorSize - 4);
-        }
-
-        if (fatSectors.Count == 0 || fatSectors.Count > sectorCount)
-        {
-            throw new OfficeDamagedCompoundFatListException();
-        }
-
-        var entriesPerSector = sectorSize / 4;
-        var fat = new List<uint>(fatSectors.Count * entriesPerSector);
-        foreach (var sector in fatSectors)
-        {
-            if (!IsSector(sector, sectorCount))
-            {
-                throw new OfficeDamagedCompoundFatListException();
-            }
-
-            var offset = SectorOffset(sector, sectorSize);
-            for (var slot = 0; slot < entriesPerSector; slot++)
-            {
-                fat.Add(ReadU32(data, offset + (slot * 4)));
-            }
-        }
-
-        return fat;
-    }
-
-    private static byte[] ReadChain(byte[] data, int sectorSize, int sectorCount, List<uint> fat,
-        uint firstSector, string name)
-    {
-        using var output = new MemoryStream();
-        var visited = new HashSet<uint>();
-        var sector = firstSector;
-        while (sector != EndOfChain)
-        {
-            if (!IsSector(sector, sectorCount) || !visited.Add(sector))
+            if (!storage.TryOpenStream(name, out var source))
             {
                 throw new OfficeDamagedNamedCompoundChainException(name);
             }
 
-            output.Write(data.AsSpan(SectorOffset(sector, sectorSize), sectorSize));
-            sector = NextSector(fat, sector, name);
+            using (source)
+            {
+                var result = new byte[count];
+                source.ReadExactly(result, 0, count);
+                return result;
+            }
         }
+        catch (Exception exception) when (IsCompoundFailure(exception))
+        {
+            if (exception is EndOfStreamException)
+            {
+                throw new OfficeTruncatedNamedCompoundChainException(name);
+            }
 
-        return output.ToArray();
+            throw declaredSize < MiniStreamCutoff
+                ? new OfficeDamagedCompoundMiniStreamChainException()
+                : new OfficeDamagedCompoundStreamChainException();
+        }
     }
 
-    private uint NextSector(uint sector, string name) => NextSector(fat, sector, name);
+    private static OfficeDecodeException CreateChainException(string name, Exception exception) =>
+        exception is EndOfStreamException
+            ? new OfficeTruncatedNamedCompoundChainException(name)
+            : new OfficeDamagedNamedCompoundChainException(name);
 
-    private static uint NextSector(List<uint> fat, uint sector, string name)
-    {
-        if (sector >= (uint)fat.Count)
-        {
-            throw new OfficeTruncatedNamedCompoundChainException(name);
-        }
-
-        var next = fat[(int)sector];
-        if (next is FreeSector or FatSector or DifatSector)
-        {
-            throw new OfficeDamagedNamedCompoundChainException(name);
-        }
-
-        return next;
-    }
-
-    private bool IsSector(uint sector) => sector < (uint)sectorCount;
-
-    private static bool IsSector(uint sector, int sectorCount) => sector < (uint)sectorCount;
-
-    private int SectorOffset(uint sector) => SectorOffset(sector, sectorSize);
-
-    private static int SectorOffset(uint sector, int sectorSize) =>
-        checked((int)(((long)sector + 1) * sectorSize));
+    private static bool IsCompoundFailure(Exception exception) =>
+        exception is OpenMcdfFileFormatException or IOException or ArgumentOutOfRangeException or OverflowException;
 
     private static ushort ReadU16(byte[] data, int offset) =>
         (ushort)(data[offset] | (data[offset + 1] << 8));
 
     private static uint ReadU32(byte[] data, int offset) =>
         (uint)(data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24));
-
-    private static ulong ReadU64(byte[] data, int offset) =>
-        ReadU32(data, offset) | ((ulong)ReadU32(data, offset + 4) << 32);
-
-    private readonly record struct DirectoryEntry(uint StartSector, ulong Size);
 }

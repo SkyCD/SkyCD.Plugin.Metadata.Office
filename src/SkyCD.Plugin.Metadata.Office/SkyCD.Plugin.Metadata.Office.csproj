@@ -3,6 +3,8 @@
         <EmbeddedResource Include="Translations/*.yaml" />
         <PackageReference Include="SkyCD.Text.Encodings" Version="1.0.0" />
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
+        <!-- MPL-2.0 (approved Reciprocal per docs/legal/dependency-policy.md): tested OLE2 compound-file reader. -->
+        <PackageReference Include="OpenMcdf" Version="3.4.0"/>
     </ItemGroup>
     <ItemGroup>
         <!-- MIT: one reading library for all seven applications, on the version every OfficeIMO plugin in the solution pins. -->
