@@ -141,7 +141,7 @@ internal static class OfficeThumbnailReader
         cancellationToken.ThrowIfCancellationRequested();
 
         // An encrypted OOXML package wraps the real document: nothing in it may be read without a credential.
-        var compound = CompoundFile.Open(data);
+        using var compound = CompoundFile.Open(data);
         if (OfficeSourceReader.IsEncryptedWrapper(compound))
         {
             return null;

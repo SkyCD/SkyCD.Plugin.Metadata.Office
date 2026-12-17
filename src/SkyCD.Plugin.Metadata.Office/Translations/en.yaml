@@ -4,10 +4,7 @@ exceptions:
       metadata:
         office:
           exceptions:
-            office_damaged_compound_difat_chain_exception: "The document contains a damaged compound file structure."
-            office_damaged_compound_fat_list_exception: "The document contains a damaged compound file structure."
             office_damaged_compound_mini_stream_chain_exception: "The document contains a damaged compound file structure."
-            office_damaged_compound_mini_stream_exception: "The document contains a damaged compound file structure."
             office_damaged_compound_stream_chain_exception: "The document contains a damaged compound file structure."
             office_damaged_named_compound_chain_exception: "The document contains a damaged compound file structure."
             office_document_parse_exception: "The document could not be read."
@@ -16,8 +13,6 @@ exceptions:
             office_invalid_compound_fat_count_exception: "The document contains a damaged compound file structure."
             office_invalid_compound_signature_exception: "The document header is invalid."
             office_missing_compound_directory_exception: "A required part of the document is missing."
-            office_missing_compound_mini_fat_exception: "A required part of the document is missing."
-            office_missing_compound_root_exception: "A required part of the document is missing."
             office_missing_office_document_stream_exception: "A required part of the document is missing."
             office_missing_office_package_part_exception: "A required part of the document is missing."
             office_package_read_exception: "The document package could not be opened."

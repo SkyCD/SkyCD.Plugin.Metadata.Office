@@ -344,6 +344,58 @@ internal static partial class OfficeFixtures
         return data;
     }
 
+    /// <summary>A legacy Word document whose document stream spans several regular sectors.</summary>
+    public static byte[] LargeLegacyWord() =>
+        Compound(new CompoundStream("WordDocument", Marker(MiniStreamCutoff)));
+
+    /// <summary>Makes the regular stream's first FAT entry point back at itself, forming a cycle.</summary>
+    public static byte[] CycleRegularStreamChain(byte[] data)
+    {
+        WriteU32(data, SectorOffset(0) + (2 * 4), 2);
+        return data;
+    }
+
+    /// <summary>Ends the regular stream's FAT chain after its first sector, before its declared size.</summary>
+    public static byte[] TruncateRegularStreamChain(byte[] data)
+    {
+        WriteU32(data, SectorOffset(0) + (2 * 4), EndOfChain);
+        return data;
+    }
+
+    /// <summary>Makes the summary stream's first mini FAT entry point back at itself, forming a cycle.</summary>
+    public static byte[] CycleSummaryMiniChain(byte[] data)
+    {
+        var start = SummaryMiniStart(data);
+        var miniFat = SummaryMiniFatOffset(data);
+        WriteU32(data, miniFat + (start * 4), (uint)start);
+        return data;
+    }
+
+    /// <summary>Ends the summary stream's mini FAT chain after its first mini sector.</summary>
+    public static byte[] TruncateSummaryMiniChain(byte[] data)
+    {
+        var start = SummaryMiniStart(data);
+        var miniFat = SummaryMiniFatOffset(data);
+        WriteU32(data, miniFat + (start * 4), EndOfChain);
+        return data;
+    }
+
+    /// <summary>Rewrites the declared length of the summary stream without changing the bytes it carries.</summary>
+    public static byte[] SetSummaryDeclaredSize(byte[] data, ulong size)
+    {
+        WriteU64(data, DirectoryEntryOffset(2) + 120, size);
+        return data;
+    }
+
+    private static int SummaryMiniStart(byte[] data) =>
+        (int)ReadU32(data, DirectoryEntryOffset(2) + 116);
+
+    private static int SummaryMiniFatOffset(byte[] data) =>
+        SectorOffset((int)ReadU32(data, 60));
+
+    private static int DirectoryEntryOffset(int index) =>
+        SectorOffset(1) + (128 * index);
+
     // ---- OLE2 compound documents ----
 
     /// <summary>A legacy Word document identified by its <c>WordDocument</c> stream.</summary>
@@ -570,7 +622,12 @@ internal static partial class OfficeFixtures
         WriteU32(data, fatOffset + 4, EndOfChain);
 
         var directoryOffset = SectorOffset(directorySector);
-        WriteDirectoryEntry(data, directoryOffset, "Root Entry", 5, FreeSector,
+        var order = Enumerable.Range(0, streams.Length)
+            .OrderBy(index => streams[index].Name.Length)
+            .ThenBy(index => streams[index].Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        WriteDirectoryEntry(data, directoryOffset, "Root Entry", 5,
+            order.Length > 0 ? (uint)(order[0] + 1) : FreeSector,
             hasMini ? (uint)miniContainerStart : EndOfChain, (ulong)miniStream.Count);
 
         for (var index = 0; index < streams.Length; index++)
@@ -579,8 +636,15 @@ internal static partial class OfficeFixtures
             var isRegular = stream.Data.Length >= MiniStreamCutoff;
             var start = isRegular ? regularStart[stream.Name] : miniStart[stream.Name];
             var sectors = isRegular ? regularSectors[stream.Name] : miniSectors[stream.Name];
-            WriteDirectoryEntry(data, directoryOffset + (128 * (index + 1)), stream.Name, 2,
+            var entryOffset = directoryOffset + (128 * (index + 1));
+            WriteDirectoryEntry(data, entryOffset, stream.Name, 2,
                 FreeSector, (uint)start, (ulong)stream.Data.Length);
+
+            var rank = Array.IndexOf(order, index);
+            if (rank >= 0 && rank + 1 < order.Length)
+            {
+                WriteU32(data, entryOffset + 72, (uint)(order[rank + 1] + 1));
+            }
 
             if (!isRegular)
             {
@@ -676,6 +740,9 @@ internal static partial class OfficeFixtures
 
     private static int SectorOffset(int sector) =>
         checked(SectorSize + (sector * SectorSize));
+
+    private static uint ReadU32(byte[] data, int offset) =>
+        (uint)(data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24));
 
     private static void WriteU16(byte[] data, int offset, ushort value)
     {

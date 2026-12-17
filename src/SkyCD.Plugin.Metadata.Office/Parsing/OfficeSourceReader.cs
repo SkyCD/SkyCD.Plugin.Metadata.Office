@@ -121,7 +121,7 @@ internal static class OfficeSourceReader
         OfficeFamily? hint,
         string? extension)
     {
-        var compound = CompoundFile.Open(data);
+        using var compound = CompoundFile.Open(data);
 
         // Word, Excel and PowerPoint identify themselves by the stream they write, so a matching extension is
         // never allowed to stand in for a document stream that is not there.
