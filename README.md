@@ -37,6 +37,12 @@ The plugin is also published to the SkyCD marketplace feed and to the SkyCD GitH
 
 [Word](https://www.microsoft.com/en-us/microsoft-365/word), [Excel](https://www.microsoft.com/en-us/microsoft-365/excel), [PowerPoint](https://www.microsoft.com/en-us/microsoft-365/powerpoint), [Visio](https://www.microsoft.com/en-us/microsoft-365/visio), [OneNote](https://www.microsoft.com/en-us/microsoft-365/onenote), [Access](https://www.microsoft.com/en-us/microsoft-365/access) and [Project](https://www.microsoft.com/en-us/microsoft-365/project) file formats, including [Office Open XML](https://ecma-international.org/publications-and-standards/standards/ecma-376/).
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [OpenMcdf](third-party-licenses/OpenMcdf) (MPL-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Metadata.Office/issues).
