@@ -440,7 +440,7 @@ public class OfficeMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture" + extension, source) { Progress = progress })
         {
             var properties = new Dictionary<string, object>();
-            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            await gatherer.GatherAsync(input, properties, token);
             return properties;
         }
     }
