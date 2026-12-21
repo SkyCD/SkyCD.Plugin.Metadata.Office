@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Metadata.Office.Exceptions;
 using SkyCD.Plugin.Metadata.Office.Models;
 using SkyCD.Plugin.Metadata.Office.Parsing;
-using SkyCD.SDK.Capabilities.Media;
+
 using Xunit;
 using SkyCD.TestSupport;
 
