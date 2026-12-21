@@ -1,9 +1,9 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Office.Models;
 using SkyCD.Plugin.Metadata.Office.Parsing;
 
@@ -19,7 +19,7 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// an unreadable part all return an empty artifact list, which the host records as an explicit "no preview",
 /// so the metadata capability's result is never put at risk by the preview.
 /// </remarks>
-public sealed class OfficePreviewPlugin : IMetadataGatherer
+public sealed class OfficePreviewPlugin : IMetadataGathererCapability
 {
     public string SourceId => OfficeSchema.PreviewSchemaId;
     public string DisplayName => "Office Preview";

@@ -1,11 +1,10 @@
-using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.Catalog.Properties;
 using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Office.Exceptions;
 using SkyCD.Plugin.Metadata.Office.Models;
 using SkyCD.Plugin.Metadata.Office.Parsing;
@@ -23,7 +22,7 @@ namespace SkyCD.Plugin.Metadata.Office;
 /// zero, which keeps "unknown" distinguishable from "none". An encrypted OOXML package is identified and
 /// reported, never decrypted, and no credential is requested, guessed or stored.
 /// </remarks>
-public sealed class OfficeMetadataPlugin : IMetadataGatherer
+public sealed class OfficeMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => OfficeSchema.MetadataSchemaId;
     public string DisplayName => "Office Metadata";
